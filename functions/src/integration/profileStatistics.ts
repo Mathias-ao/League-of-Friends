@@ -1,3 +1,5 @@
+import {strictMeasurements} from './strictBetrayal.js';
+import {linkedMeasurements} from './relationshipEvidence.js';
 import type {nativeContestedCommandEvidence} from '../engines/nativeStatisticsDetail.js';
 
 type Bag=Record<string,any>;
@@ -27,7 +29,7 @@ export function profileStatistics(raw:Bag,slot:number|undefined,projection:Profi
         ({victimPlayerId,startedAtMs,endedAtMs})):null;
       return {replaySlot:p.replaySlot,military:{engagements:{raidEvidence:{initiatedEpisodes}}}};
     }):null;
-    return {...common,participants,pairSocialEvidence:{deeds:raw.pairSocialEvidence?.deeds}};
+    return {...common,participants,strictMeasurements:strictMeasurements(raw),linkedMeasurements:linkedMeasurements(raw),pairSocialEvidence:{deeds:raw.pairSocialEvidence?.deeds}};
   }
   if(projection==='SOCIAL')return {...common,pairSocialEvidence:{deeds:raw.pairSocialEvidence?.deeds}};
   const participants=Array.isArray(raw.participants)?raw.participants.map((row:Bag)=>

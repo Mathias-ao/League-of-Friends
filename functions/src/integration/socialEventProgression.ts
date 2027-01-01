@@ -1,3 +1,6 @@
+import {qualifyStrict} from './strictBetrayal.js';
+import {prepareBilateral} from './bilateralHistory.js';
+import {grievanceOpeners,recordedEscalations} from './relationshipEvidence.js';
 import {linkedFindings} from './linkedFindings.js';
 import {interact} from './linkedQuestions.js';
 import {linkedEnabled,unavailable} from './linkedHistoryPolicy.js';
@@ -25,7 +28,7 @@ const repRule=(track:string)=>track==='CHIVALRY'?'CH2':track==='CRUELTY'?'C1':'G
 export function projectSocialEventProgression(owner:string,
   current:Pick<Current,'battles'|'occurrenceBattles'>&Partial<Pick<Current,'progressionExcludedBattles'>>,
   deeds:readonly QualifiedEventEvidence[],occurrenceEnabled:boolean,recording?:RecordingCompetitionEvidence,
-  privateReplay?:{anchors?:{battleId:string}[];policy?:{questionCodes:string[]};orders?:ReturnType<typeof deriveScopedOccurrenceOrders>;linkedHistory:LinkedHistory;treachery?:StrictTreacheryInput[]}){
+  privateReplay?:{reviewedLosses?:Record<string,any>[];anchors?:{battleId:string}[];policy?:{questionCodes:string[];seriousAttacks?:boolean;acceptedEliminations?:boolean};orders?:ReturnType<typeof deriveScopedOccurrenceOrders>;linkedHistory:LinkedHistory;treachery?:StrictTreacheryInput[]}){
   // Supplied only by trusted server readers and the private calibration runner. No callable accepts snapshots.
   // Cross-track gates and career limits need the complete timeline, not a series
   // of independently evaluated per-track projections.
@@ -183,8 +186,32 @@ export function projectSocialEventProgression(owner:string,
     if(privateReplay.anchors&&privateReplay.policy?.questionCodes.length){
       linkedHistory.findings=linkedFindings(current,privateReplay.anchors.map(a=>a.battleId),effects,privateReplay.policy.questionCodes);
     }
-    const history=evaluateHistory({calibration,linkedHistory,treachery:privateReplay.treachery,
-      chapters:prepared.flatMap(g=>g.inputs.chapters),eventContributions:prepared.flatMap(g=>g.inputs.eventContributions),
+    const chapters=prepared.flatMap(g=>g.inputs.chapters);
+    if(privateReplay.anchors&&privateReplay.orders){
+     // A strict incident, an attack opening only speech, or the end of a
+     // streak need not have an ordinary graded claim in the same Game.
+     for(const b of current.battles)for(const {source:s} of b.sources){
+      if(chapters.some(ch=>ch.battleId===b.battleId&&ch.gameId===s.gameId))continue;
+      const order=privateReplay.orders.find(o=>o.battleId===b.battleId&&o.gameId===s.gameId)?.order;
+      if(!order||s.outcome.qualification!=='OFFICIAL')continue;
+      chapters.push({battleId:b.battleId,matchId:b.battleId,gameId:s.gameId,gameGuid:s.gameGuid,eventId:s.eventId,
+       seasonId:s.seasonId,sourceAuthority:s.authorityRevision,revision:s.statisticsRevision,state:'READY',order});
+     }
+     if(privateReplay.policy)linkedHistory.openers=grievanceOpeners(current,deeds,privateReplay.policy);
+     if(privateReplay.policy?.questionCodes.includes('Q12')&&linkedHistory.pairOwner)
+      linkedHistory.escalations=recordedEscalations(current,privateReplay.anchors.map(a=>a.battleId),linkedHistory,chapters,effects);
+    }
+    const treachery=[...privateReplay.treachery??[]];
+    for(const proof of privateReplay.reviewedLosses??[]){
+     const b=linkedHistory.battles.find(b=>b.battleId===proof.battleId);
+     const games=battles.get(proof.battleId)?.sources;
+     if(!b||games?.length!==1||owner!==proof.victim)continue;
+     const chapter=chapters.find(c=>c.battleId===b.battleId&&c.gameId===games[0].source.gameId);
+     const row=chapter&&qualifyStrict(games[0],chapter,b,deeds,proof);
+     if(row)treachery.push(row);
+    }
+    const history=evaluateHistory({calibration,linkedHistory,treachery,
+      chapters,eventContributions:prepared.flatMap(g=>g.inputs.eventContributions),
       effects,actorWitnesses:prepared.flatMap(g=>g.inputs.actorWitnesses)});
     return [{history,withheldRecording:prepared.flatMap(g=>g.withheldRecording),
       missingBattles:[...new Set(prepared.flatMap(g=>g.missingBattles))]}];
@@ -201,9 +228,11 @@ export async function linkedProgression(input:Input,question?:{mode:'offer'|'lis
     const {collectV1Sources}=await import('../queries/getMyCommonSocialHistory.js');
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
     try{
-      const sources=await collectV1Sources({...input,linkedPreview:true},controller,Date.now(),()=>controller.signal.throwIfAborted());
+      const started=Date.now();
+      const sources=await collectV1Sources({...input,linkedPreview:true},controller,started,()=>controller.signal.throwIfAborted());
       const {current,policy,qualified,pendingSources}=sources;
       if(pendingSources.length)throw unavailable();
+      const join=await prepareBilateral(input,controller,started,()=>controller.signal.throwIfAborted());
       const recording=qualified(input.actor.playerId);
       let replay:Awaited<ReturnType<typeof collectLinkedReplay>>|undefined;
       let facts:QualifiedEventEvidence[]=[];
@@ -213,6 +242,7 @@ export async function linkedProgression(input:Input,question?:{mode:'offer'|'lis
           reckoningEnabled:input.env.AOF_RECKONING_V1==='enabled'});
         replay=await collectLinkedReplay(input,tx,current,policy.revision,sources.bound);
         await policy.revalidate(tx);
+        await join(tx,replay,()=>projectSocialEventProgression(input.actor.playerId,current,facts,true,recording,replay)[0].history);
         if(question){
           const groups=projectSocialEventProgression(input.actor.playerId,current,facts,true,recording,replay);
           if(groups.some(g=>g.missingBattles.length||g.history.projections.some(p=>p.status==='PENDING')))throw unavailable();

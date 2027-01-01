@@ -224,7 +224,7 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     [...checkpoints].map(([path,p])=>[path,p.token]),loaded.map(s=>s.source),excludedLoaded.map(s=>s.source)]);
   // One read-only transaction fences the entire enumerated current set, including
   // insertions/deletions, all pending-source authorities, access and loaded sources.
-  const revalidate=async(additionalCheck?:(tx:any)=>Promise<void>)=>{await db.runTransaction(async(transaction:any)=>{
+  const verifyIn=async(transaction:any)=>{
     const tx=profile?.capture(transaction)??transaction;
     if(await access(tx)!==accessToken)throw changed();
     const league=await matches(transaction);
@@ -235,12 +235,17 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     for(const s of [...loaded,...excludedLoaded])await s.revalidate(tx);
     // A Game stays Pending in a stored profile only while the same current records still withhold it.
     if(profile)for(const source of unavailable)if(!await currentSourceUnavailable(source,tx))profile.incomplete();
+    budget();
+    return tx;
+  };
+  const revalidate=async(additionalCheck?:(tx:any)=>Promise<void>)=>{await db.runTransaction(async(transaction:any)=>{
+    const tx=await verifyIn(transaction);
     await additionalCheck?.(tx);
     budget();
   });};
   await revalidate();
   return {battles,loaded,pending,inputDigest,progressionExcludedBattles,occurrenceBattles:input.includeScheduleOrder?occurrences:[],
-    scheduleOrders:input.includeScheduleOrder?deriveSocialScheduleOrders(schedules):[],coverage:{completeEnumeration:true as const,scannedLeagueBattles:initialMatches.length,ownBattles:battles.length,ownGames:count-excludedGames,currentSources:loaded.length,measuredIndependentBattles:0 as const},revalidate};
+    scheduleOrders:input.includeScheduleOrder?deriveSocialScheduleOrders(schedules):[],coverage:{completeEnumeration:true as const,scannedLeagueBattles:initialMatches.length,ownBattles:battles.length,ownGames:count-excludedGames,currentSources:loaded.length,measuredIndependentBattles:0 as const},revalidate,verifyIn};
 }
 /** Existing INT-B wire contract; C1 reuses collection/fencing, not profile values. */
 type HistoryInput=Parameters<typeof collectMyCurrentBattleHistory>[0] & {

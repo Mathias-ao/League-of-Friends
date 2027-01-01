@@ -431,3 +431,269 @@ test('seeded Stage IV eligibility counts only unspent independent half units aft
  }
  assert.ok(opened>0&&insufficient>0);
 });
+
+import {joinDirections,pairGrants} from '../lib/integration/bilateralHistory.js';
+import {seriousAttacks,significantHelp,closeGame,recordedEscalations,grievanceOpeners} from '../lib/integration/relationshipEvidence.js';
+import {qualifyStrict} from '../lib/integration/strictBetrayal.js';
+import {sharedRecording} from '../lib/integration/linkedHistoryPolicy.js';
+
+function prepared(track){
+ const f=fixture(),rule={BOND:'B1',RIVALRY:'R2',HOSTILITY:'H1'}[track];
+ for(let i=1;i<=20;i++)for(const p of ['a','b'])f.episode(i,rule,p);
+ for(const p of ['a','b'])f.answer('Q11','YES',p,[20,2,0,20,0]);
+ const {ch,claim}=f.episode(21,'R2');
+ f.linkedHistory.escalations.push({...ch,historicalPosition:claim.historicalPosition,status:'QUALIFIED',
+  kind:{BOND:'BROTHERS_IN_ARMS',RIVALRY:'NEMESIS',HOSTILITY:'GRUDGE_MATCH'}[track],revision:'challenge',a:'a',b:'b',winner:'a'});
+ return f;
+}
+test('every Q12 pair resolves independently with historical peaks retained',()=>{
+ for(const track of ['RIVALRY','HOSTILITY','BOND']){
+  const choices=track==='RIVALRY'?['NEITHER','SUPERIOR','EASY','WORTH']:['YES','NO'];
+  for(const a of choices)for(const b of choices){
+   const f=prepared(track);
+   f.answer('Q12',a,'a',[21,2,0,23,0]);f.answer('Q12',b,'b',[21,2,0,24,0]);
+   const out=f.run(),friendly=a==='WORTH'&&b==='WORTH';
+   for(const [p,choice] of [['a',a],['b',b]]){
+    const value=track==='RIVALRY'?friendly||b==='SUPERIOR'||p==='a'&&choice==='EASY'?3:4:
+     track==='BOND'?choice==='YES'?4:3:choice==='YES'?2:4;
+    assert.equal(stage(out,track,p).stage,value,[track,p,a,b].join(' '));
+    if(track==='RIVALRY'&&friendly)assert.equal(stage(out,'BOND',p).stage,3);
+   }
+  }
+ }
+});
+
+test('bilateral Q12 joins independently qualified prefixes and invalidates a stale peer answer',async()=>{
+ memoryFirestore();
+ const players=['a','b'].map(playerId=>({playerId,authUid:'uid-'+playerId}));
+ const policy={revision:'approved',readers:['a','b'],questionCodes:['Q12'],decisionRef:'ref',
+  bilateral:[{purpose:'PRIVATE_Q12',authorizeBothHistories:true,players,events:['e21'],decisionRef:'ref'}]};
+ assert.equal(pairGrants(policy,players[0]).size,1);
+ assert.equal(pairGrants(policy,{...players[0],authUid:'changed'}).size,0);
+ assert.equal(pairGrants({...policy,bilateral:undefined},players[0]).size,0);
+ const frames=players.map((p,i)=>{
+  const f=prepared('BOND');
+  f.linkedHistory.pairOwner=p.playerId;
+  f.linkedHistory.answers=f.linkedHistory.answers.filter(a=>a.respondent===p.playerId);
+  f.linkedHistory.issued=[];
+  const anchors=f.linkedHistory.battles.map(b=>({...b,games:['g'],sourceRevision:'bound-'+i,eventNumber:1}));
+  return {f,anchors};
+ });
+ const operate=(i,mode,request={})=>db.runTransaction(async tx=>{
+  const sides=[];
+  for(const [j,{f,anchors}] of frames.entries()){
+   const h=structuredClone(f.linkedHistory);
+   const slots=await readQuestionRecords(db,tx,players[j],policy,h,()=>[21,2,0,200,0]);
+   const frame={slots,policy,anchors,linkedHistory:h,expiresMs:300};
+   sides.push({frame,run:()=>evaluateHistory({...f.data,linkedHistory:h})});
+  }
+  joinDirections(sides[i],sides[1-i],new Set(['e21']));
+  const out=sides[i].run();
+  if(mode==='standing')return stage(out,'BOND',players[i].playerId).stage;
+  return interact(db,tx,players[i],sides[i].frame,out.questions,mode,request,100);
+ });
+ const invite=async i=>(await operate(i,'offer')).invitation;
+ const a=await invite(0),b=await invite(1);
+ assert.notEqual(a.slotId,b.slotId);
+ const submit=(i,x,choiceId)=>operate(i,'act',{linkedSlotId:x.slotId,battleId:x.battleId,expectedRevision:1,
+  opportunityRevision:x.opportunityRevision,requestId:'save-'+i,action:'SUBMIT',confirmed:true,choiceId});
+ await assert.rejects(submit(1,a,'YES'));
+ const before=await operate(1,'list');
+ await submit(0,a,'YES');
+ assert.deepEqual(await operate(1,'list'),before);
+ assert.equal(await operate(0,'standing'),3);
+ await submit(1,b,'NO');
+ assert.equal(await operate(0,'standing'),4);
+ assert.equal(await operate(1,'standing'),3);
+ assert.doesNotMatch(JSON.stringify(await operate(1,'list')),/threshold|peerChoice|judgment|asked|stage|units/i);
+ frames[1].f.linkedHistory.answers=[];
+ assert.equal(await operate(0,'standing'),3);
+ assert.deepEqual(await operate(0,'list'),[]);
+});
+
+test('two independently proved Events cause dormancy, not regression, and contact is track-specific',()=>{
+ const f=fixture();
+ for(let n=1;n<=3;n++)for(const rule of ['H1','R2'])f.episode(n,rule,'a');
+ const rows=f.linkedHistory.turningPoints=[];
+ for(let n=4;n<=5;n++){
+  const {ch,claim}=f.episode(n);
+  for(const track of ['HOSTILITY','RIVALRY','BOND'])rows.push({...ch,a:'a',b:'b',track,historicalPosition:claim.historicalPosition,
+   kind:'NON_CONTACT',proofRevision:'proof',status:'SOURCE_ADMITTED',result:'result',methodRevision:'method',
+   meaningfulOpposition:true,completeOpportunity:true,independentNonContact:true});
+ }
+ const out=f.run();
+ for(const track of ['HOSTILITY','RIVALRY'])assert.equal(stage(out,track).dormant,true);
+ assert.ok(!stage(out,'BOND','b')?.dormant);
+ rows.at(-3).completeOpportunity=false;
+ assert.equal(stage(f.run(),'HOSTILITY').dormant,false);
+ rows.at(-3).completeOpportunity=true;
+ f.episode(6,'R2','a');
+ assert.equal(stage(f.run(),'RIVALRY').dormant,false);
+ assert.equal(stage(f.run(),'HOSTILITY').dormant,true);
+ f.episode(7,'H1','a');assert.equal(stage(f.run(),'HOSTILITY').dormant,false);
+});
+
+test('Trial and Against the Odds require both IV, contract, settlement and the exact exceptional outcome',()=>{
+ for(const track of ['RIVALRY','BOND']){
+  const f=prepared(track),yes=track==='BOND'?'YES':'NEITHER';
+  for(const p of ['a','b'])f.answer('Q12',yes,p,[21,2,0,23,0]);
+  const {ch,claim}=f.episode(22,'R2');
+  if(track==='BOND')f.linkedHistory.battles.at(-1).humans.push('c','d','e');
+  const r={...ch,a:'a',b:'b',track,historicalPosition:{...claim.historicalPosition,recordingAtMs:5},
+   kind:track==='BOND'?'AGAINST_THE_ODDS':'TRIAL',proofRevision:'proof',status:'SOURCE_ADMITTED',result:'result',
+   contractRevision:'contract',eligibilityRevision:'eligible',settlementRevision:'paid',acceptedByBoth:true,
+   verifiedTwoAgainstThree:true,bothFeesSettled:true,officialPairVictory:true,extraordinaryParity:true,reaffirmedA:'a1',reaffirmedB:'b1'};
+  f.linkedHistory.turningPoints=[r];
+  for(const p of ['a','b'])assert.equal(stage(f.run(),track,p).stage,5);
+  r.bothFeesSettled=false;assert.equal(stage(f.run(),track).stage,4);
+  if(track==='RIVALRY'){
+   Object.assign(r,{bothFeesSettled:true,extraordinaryParity:false,decisiveSuperiority:true,winner:'a'});
+   assert.equal(stage(f.run(),track).stage,2);assert.equal(stage(f.run(),track).peak,4);
+   assert.equal(stage(f.run(),track,'b').stage,4);
+   r.defeatedAcknowledgment='ack';r.defeatedSettlement='settle';
+   assert.equal(stage(f.run(),track,'b').stage,2);
+  }
+ }
+});
+
+test('help after Hostility qualifies independently for the helper, recipient waits for Q08 or Olive Branch',()=>{
+ for(const choice of ['SOFTENED','DID_NOT','UNCERTAIN','OLIVE']){
+  const f=fixture();f.linkedHistory.reconciliation=true;
+  for(const p of ['a','b'])f.episode(1,'H1',p);
+  const e=f.episode(3);
+  assert.equal(stage(f.run(),'HOSTILITY').stage,1);
+  assert.equal(stage(f.run(),'HOSTILITY','b').stage,0);
+  if(choice==='OLIVE')e.seal('Olive Branch');else f.answer('Q08',choice,'a',[3,2,0,9,0]);
+  const out=f.run();
+  assert.equal(stage(out,'HOSTILITY').stage,['SOFTENED','OLIVE'].includes(choice)?0:1);
+  assert.equal(total(out,'BOND','b'),choice==='DID_NOT'?.5:choice==='UNCERTAIN'?1:2);
+  if(choice==='OLIVE')assert.deepEqual(out.questions,[]);
+ }
+});
+
+test('only a current serious threat opens the light grievance and significant assistance requires all four tests',()=>{
+ const current=world([bound(1)],{official:true}),game=current.battles[0].sources[0];
+ const roster=game.source.roster=['p1','p2','p3'].map((playerId,n)=>({playerId,replaySlot:n+1,teamId:n===2?'b':'a'}));
+ const helper={playerId:1,allied:true,firstAtMs:2000,firstAttackOrderAtMs:5000,lastAttackOrderAtMs:35000,
+  objects:10,objectsFromOutside:10,objectsStationed:0,objectsOfUnknownOrigin:0,ordersOnSharedGround:0,leftOutOrders:0,unclearOrders:0};
+ const threat={attackId:'attack-1',attackerPlayerId:3,victimPlayerId:2,startedAtMs:1000,endedAtMs:61000,
+  operationOrdinal:2,objects:20,attackOrders:1,leftOutOrders:0,unreadTargetOrders:0,ownerStruckHereBeforeAtMs:null,
+  support:[helper],defence:{objects:20}};
+ const raw={scope:{observedUntilMs:90000},matchFacts:{rules:{lockTeams:{status:'DECODED',value:true}},
+  players:roster.map(p=>({replaySlot:p.replaySlot,lobbyTeamIdRaw:p.teamId==='a'?1:2}))},
+  deedEvidence:{version:'AOF_DEED_EVIDENCE_V1',coverage:{limits:[],relations:'LOCKED_TEAMS'},attacks:[threat]}};
+ const measure=()=>{game.statistics=profileStatistics(raw,1,'LINKED_SOCIAL');return significantHelp(game,'p1','p2',6000);};
+ assert.equal(measure().defenders,30);
+ assert.equal(seriousAttacks(game).length,1);
+ assert.equal(grievanceOpeners(current,[],{}).length,0);
+ assert.equal(grievanceOpeners(current,[],{seriousAttacks:true})[0].actor,'p3');
+ for(const [object,k,invalid] of [[helper,'ordersOnSharedGround',1],[helper,'firstAtMs',1000],
+  [helper,'objectsStationed',1],[helper,'lastAttackOrderAtMs',34999],[threat.defence,'objects',21],
+  [threat,'ownerStruckHereBeforeAtMs',0],[threat,'objects',19],[threat,'endedAtMs',60999],
+  [raw.deedEvidence.coverage,'limits',['gap']],[raw.deedEvidence.coverage,'relations','UNLOCKED']]){
+  const old=object[k];object[k]=invalid;assert.equal(measure(),undefined,k);object[k]=old;
+ }
+ assert.equal(game.statistics.strictMeasurements,null);
+});
+test('a lighter recorded grievance gives only its author Hostility and withdraws with its source',()=>{
+ const f=fixture(),seal=f.episode(1,'H1').seal('Malice');f.data.effects=[];
+ seal.incident={battleId:'b1',gameId:'g',kind:'SERIOUS_ATTACK',opener:'source'};
+ f.linkedHistory.openers=[{kind:'SERIOUS_ATTACK',actor:'b',victim:'a',battleId:'b1',gameId:'g',eventId:'e1',revision:'source'}];
+ assert.equal(total(f.run(),'HOSTILITY','a'),1);assert.equal(total(f.run(),'HOSTILITY','b'),0);
+ assert.equal(stage(f.run(),'HOSTILITY').reciprocityEvents,0);
+ f.linkedHistory.openers=[];assert.equal(total(f.run(),'HOSTILITY','a'),0);
+});
+test('a close official reversal needs three consecutive wins, Castle timing and both raid series',()=>{
+ const current=world([1,2,3,4].map(n=>bound(n)),{official:true}),history={battles:[]},chapters=[];
+ for(const [i,b] of current.battles.entries()){
+  const game=b.sources[0],s=game.source,winner=i===3?'p2':'p1';
+  s.outcome.winningPlayerIds=[winner];
+  Object.assign(current.occurrenceBattles[i].match,{format:'ONE_V_ONE',seriesRule:{maxGames:1},canonicalResult:{winningPlayerIds:[winner]}});
+  const roster=s.roster=['p1','p2'].map((playerId,n)=>({playerId,replaySlot:n+1,teamId:String(n+1)}));
+  game.statistics=profileStatistics({scope:{observedUntilMs:1800000},gameConditions:standard(2),
+   matchFacts:{rules:{lockTeams:{status:'DECODED',value:true}},players:roster.map(p=>({replaySlot:p.replaySlot,lobbyTeamIdRaw:p.replaySlot}))},
+   honourEvidence:{version:'AOF_HONOUR_EVIDENCE_V1',limits:[],players:roster.map(p=>({playerId:p.replaySlot,
+    ages:[{age:'castle',reached:true,unclearCancellation:false,arrivalAtMs:800000+120000*p.replaySlot}]}))},
+   participants:roster.map(p=>({replaySlot:p.replaySlot,military:{engagements:{raidEvidence:{initiatedEpisodes:
+    [10,100].map(t=>({startedAtMs:t,endedAtMs:t+1,victimPlayerId:3-p.replaySlot}))}}}}))},1,'LINKED_SOCIAL');
+  history.battles.push({battleId:b.battleId,eventId:s.eventId,humans:['p1','p2'],officialMain:true,settled:true,result:'r'+i});
+  chapters.push({battleId:b.battleId,gameId:s.gameId,sourceAuthority:s.authorityRevision,order:{key:'k'+i}});
+ }
+ const game=current.battles.at(-1).sources[0],run=()=>recordedEscalations(current,history.battles.map(b=>b.battleId),history,chapters,[]);
+ assert.equal(closeGame(game,'p1','p2'),true);assert.equal(run()[0].winner,'p2');
+ history.battles[1].settled=false;assert.deepEqual(run(),[]);history.battles[1].settled=true;
+ game.statistics.linkedMeasurements.castles[1].at++;assert.deepEqual(run(),[]);
+ game.statistics.linkedMeasurements.castles[1].at--;
+ game.statistics.participants[0].military.engagements.raidEvidence.initiatedEpisodes.pop();assert.deepEqual(run(),[]);
+});
+test('synthetic EX1 requires attributable loss distinct from the attack, current Reckoning and victim alone',()=>{
+ const f=fixture(),{ch}=f.episode(1,'R2'),b=f.linkedHistory.battles[0];
+ const game={source:{battleId:'b1',gameId:'g',eventId:'e1',authorityRevision:'v',outcome:{qualification:'OFFICIAL'},
+  roster:[{playerId:'a',replaySlot:1},{playerId:'b',replaySlot:2}]},statistics:{scope:{observedUntilMs:900000}}};
+ const proof={version:'EX1_KING_LOSS_1',status:'SOURCE_ADMITTED',recording:sharedRecording(game.source),result:b.result,
+  incidentId:'loss',lossRevision:'king',associationRevision:'same',mode:'REGICIDE_DIPLOMACY',modeRevision:'rules',
+  identityRevision:'players',kingLost:true,individualResponsibility:true,kingInstanceId:3,lossAtMs:800000,
+  lossOrdinal:10,actor:'b',victim:'a',reckoningRevision:'accepted',breakEventId:'break',aftermathId:'attack'};
+ const facts=[{battleId:'b1',eventId:'e1',actorPlayerId:'b',targetPlayerId:'a',kind:'RECKONING_ELIMINATION',sourceRevision:'accepted'}];
+ const resolve=()=>qualifyStrict(game,ch,b,facts,proof);
+ assert.equal(resolve(),null);
+ const r={atMs:610000,operationOrdinal:5,sourceEventId:'break',byPlayerId:2,newStance:'ENEMY',otherStance:'ALLY',
+  alliedAgainAtMs:null,breaker:{attacksAfter:['attack']}};
+ game.statistics.strictMeasurements={alliances:[{playerIds:[1,2],fromMs:10000,break:r,actedOn:[{kind:'TRIBUTE',sourceEventId:'payment',atMs:30000,byPlayerId:2}]}],
+  attacks:[{attackId:'attack',attackerPlayerId:2,victimPlayerId:1,operationOrdinal:6,startedAtMs:620000,attackOrders:1,leftOutOrders:0,unreadTargetOrders:0}],
+  kings:[{kingInstanceId:3,playerId:2,ownerPlayerId:1,attacks:[{startedAtMs:630000,orders:2}]}]};
+ for(const [o,key,bad] of [[proof,'kingLost',false],[proof,'lossAtMs',620000],[proof,'reckoningRevision','changed'],
+  [proof,'victim','b'],[r,'otherStance','ENEMY'],[r,'atMs',609999],[r,'alliedAgainAtMs',620000]]){
+  const was=o[key];o[key]=bad;assert.equal(resolve(),null,key);o[key]=was;
+ }
+ f.data.treachery=[resolve()];
+ assert.equal(f.run().questions[0].respondent,'a');
+ f.answer('Q04','FAIR_GAME','a',[1,2,0,9,0]);assert.equal(f.run().consumption.length,0);
+ f.linkedHistory.answers[0].choice='BETRAYED';assert.equal(stage(f.run(),'HOSTILITY').stage,3);
+ b.emperor='a';assert.equal(f.run().consumption.length,0);
+ f.answer('Q07','BETRAYED','a',[1,2,0,10,0]);assert.equal(stage(f.run(),'HOSTILITY').stage,3);
+ assert.equal(stage(f.run(),'HOSTILITY','b'),undefined);
+});
+
+test('a later honour settles only that side of a Grudge Match, adding Rivalry once',()=>{
+ const f=prepared('HOSTILITY');
+ const {seal}=f.episode(21,'R2','b');seal('Honourable Conduct');
+ f.answer('Q12','NO','b',[21,2,0,29,0]);
+ const out=f.run();
+ assert.equal(stage(out,'HOSTILITY').stage,2);
+ assert.equal(stage(out,'HOSTILITY','b').stage,4);
+ assert.equal(total(out,'RIVALRY','a'),1);
+ f.linkedHistory.battles.at(-1).result='replaced';
+ assert.equal(total(f.run(),'RIVALRY','a'),0);
+});
+
+test('a grievance cannot weaken Bond until the exact independent rupture is admitted',()=>{
+ const f=fixture();
+ f.episode(1,'B1');
+ const {claim,seal}=f.episode(4,'H1');seal('Malice');
+ assert.equal(stage(f.run(),'BOND','b').downBank,0);
+ const proof={proofRevision:'rev',status:'SOURCE_ADMITTED',battleId:'b4',gameId:'g',sourceAuthority:'v',
+  claimRevision:claim.claimRevision,incidentId:claim.incidentId,victim:'a',actor:'b',effectiveAlliance:true,
+  unilateralBreak:true,hostileAftermath:true};
+ f.linkedHistory.ruptures=[proof];
+ assert.equal(stage(f.run(),'BOND','b').downBank,1);
+ proof.hostileAftermath=false;
+ assert.equal(stage(f.run(),'BOND','b').downBank,0);
+});
+
+test('repeated distinct strict judgments can reach V and four units of later H3 cool it without losing the peak',()=>{
+ const f=fixture();f.linkedHistory.reconciliation=true;
+ for(let n=1;n<=3;n++){
+  const {ch,claim}=f.episode(n,'R2');
+  f.data.treachery.push({...ch,historicalPosition:{...claim.historicalPosition,recordingAtMs:5},
+   incidentId:'t'+n,incidentRevision:'r'+n,qualifierVersion:'v',qualifiedByStrictResolver:true,
+   victimPlayerId:'a',responsiblePlayerId:'b',strictProofRef:{kind:'STRICT_PROOF',id:'proof'+n},
+   bindingVictimJudgmentRef:null,victimJudgment:'PENDING',
+   strictGates:Object.fromEntries('effectiveMutualAlliance unilateralRupture orderedHostility kingLoss responsibility associatedIncident eligibleModeAndIdentity'.split(' ').map(k=>[k,true]))});
+  f.answer('Q04','BETRAYED','a',[n,2,0,n,0]);
+  assert.equal(stage(f.run(),'HOSTILITY').stage,n+2);
+ }
+ for(let n=4;n<=7;n++)f.episode(n,'B1','a');
+ assert.equal(stage(f.run(),'HOSTILITY').stage,4);
+ assert.equal(stage(f.run(),'HOSTILITY').peak,5);
+});

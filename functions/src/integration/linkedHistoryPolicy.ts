@@ -11,8 +11,10 @@ export const linkedEnabled=(env:NodeJS.ProcessEnv)=>env.AOF_LINKED_HISTORY==='pr
 export const unavailable=()=>new HttpsError('failed-precondition','Linked history is awaiting current private evidence.',{linkedHistory:'PENDING'});
 type Grant={eventId:string;decisionRef:string;incomingH1:boolean;incidentContext:boolean;
  reader?:string;author?:string;incomingQ01?:boolean;incomingCouncil?:boolean};
+export type PairGrant={players:Array<{playerId:string;authUid:string}>;events:string[];decisionRef:string;
+ purpose:'PRIVATE_Q12';authorizeBothHistories:true};
 export type LinkedPolicy={revision:string;decisionRef:string;socialPolicyRevision:string;skillPolicyRevision:string;
- questionCodes:string[];readers:string[];disclosures:Grant[];expiresMs:number};
+ ownerHostility?:boolean;strictProofs?:string[];bilateral?:PairGrant[];reconciliation?:boolean;seriousAttacks?:boolean;acceptedEliminations?:boolean;questionCodes:string[];readers:string[];disclosures:Grant[];expiresMs:number};
 
 // An independent authority for private simulation. Older skill invitations explicitly
 // excluded relationship interpretation and cannot be upgraded by changing a flag.
@@ -27,7 +29,14 @@ export function linkedPolicy(env:NodeJS.ProcessEnv,p:any,owner:string,now=Date.n
    !env.AOF_CHRONICLE_PRIVATE_POLICY_SHA256||p.skillPolicyRevision!==env.AOF_CHRONICLE_PRIVATE_POLICY_SHA256||
    !p.socialPolicyRevision||p.q01Version!=='Q01_V1')throw unavailable();
  return {revision,decisionRef:p.decisionRef,socialPolicyRevision:p.socialPolicyRevision,skillPolicyRevision:p.skillPolicyRevision,
-   questionCodes:Array.isArray(p.questionCodes)?p.questionCodes.filter((c:unknown)=>typeof c==='string'&&['Q02','Q03','Q08','Q11'].includes(c)):[],
+   ...(p.ownerHostility===true?{ownerHostility:true}:{}),
+   ...(Array.isArray(p.strictProofs)&&p.strictProofs.every((x:any)=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x))?
+     {strictProofs:p.strictProofs}:{}),
+   ...(p.bilateral!==undefined?{bilateral:p.bilateral}:{}),
+   ...(p.reconciliation===true?{reconciliation:true}:{}),
+   ...(p.seriousAttacks===true?{seriousAttacks:true}:{}),
+   ...(p.acceptedEliminations===true?{acceptedEliminations:true}:{}),
+   questionCodes:Array.isArray(p.questionCodes)?p.questionCodes.filter((c:unknown)=>typeof c==='string'&&['Q02','Q03','Q04','Q07','Q08','Q11','Q12'].includes(c)):[],
    readers:p.readers,disclosures:p.disclosures,expiresMs:p.expiresMs};
 }
 

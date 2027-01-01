@@ -128,7 +128,8 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
   for(const order of orders)if(order.battleId===b.battleId&&order.order)
     order.order={...order.order,key:'linked-'+prefix};
  }
- const result:LinkedHistory={version:'LINKED_HISTORY_1',complete:true,battles:[],statements:[],issued:[],answers:[],findings:[],escalations:[],skillReflections:[]};
+ const result:LinkedHistory={version:'LINKED_HISTORY_1',complete:true,pairOwner:owner,reconciliation:policy.reconciliation===true,battles:[],statements:[],issued:[],answers:[],findings:[],escalations:[],skillReflections:[]};
+ const reviewedLosses:Bag[]=[];
  const occasions=[...new Set(ordered.map(b=>occasionId(b.match)))];
  const audiences=new Map<string,Bag|null>();
  let expiresMs=policy.expiresMs;
@@ -153,10 +154,23 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
    // An Event without a Council still contributes all its independent recorded deeds.
    if(!m.canonicalResult)throw unavailable();
    const conclusion=event.finalisedAt?.toMillis?.();
-   const battle={battleId,eventId,seasonId,humans,officialMain:true,settled:event.status==='COMPLETED',
+   const emperor=m.scoringSnapshot?.rules?.emperorPlayerId;
+   const battle={...(humans.includes(emperor)?{emperor}:{}),battleId,eventId,seasonId,humans,officialMain:true,settled:event.status==='COMPLETED',
     result:digest(m.canonicalResult),end:authority?.endMs??conclusion??times[index].endMs,
     ...(Number.isSafeInteger(conclusion)?{conclusion}:{})};
    result.battles.push(battle);
+   const code=emperor===owner?'Q07':'Q04';
+   if((emperor===null||id(emperor))&&
+      (m.eventEconomyTerms?.agreement?.emperorPlayerId===undefined||m.eventEconomyTerms.agreement.emperorPlayerId===emperor)&&
+      policy.strictProofs?.length&&policy.questionCodes.includes(code)&&battle.settled&&
+      m.scoringSnapshot?.rules?.diplomacyEnabled===true&&['FFA','FFA_DIPLOMACY'].includes(m.format)&&
+      m.seriesRule?.maxGames===1&&current.battles.find(x=>x.battleId===battleId)?.sources[0]?.statistics.strictMeasurements){
+    const refs=await tx.get(db.doc('matches/'+battleId).collection('chronicleRareReviewedMoments').limit(65));
+    if(refs.size>=65)throw unavailable();
+    const matching=refs.docs.map(doc=>doc.data()).filter(row=>row.version==='EX1_KING_LOSS_1'&&
+      row.battleId===battleId&&row.victim===owner&&policy.strictProofs!.includes(digest(row)));
+    if(matching.length===1)reviewedLosses.push(matching[0]);
+   }
    if(authority){
     result.statements.push(...await currentCouncilStatements(db,tx,policy,owner,authority,battle,deeds,times,index+1));
    }
@@ -233,5 +247,5 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
   return index<0?null:voicePosition(times,at,index+1);
  });
  if(Date.now()>=expiresMs)throw unavailable();
- return {linkedHistory:result,orders,expiresMs,anchors,slots,policy};
+ return {linkedHistory:result,reviewedLosses,times,orders,expiresMs,anchors,slots,policy};
 }

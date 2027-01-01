@@ -13,5 +13,6 @@ export function grandOpened(snapshot:{membership:string;viewer:unknown;revelatio
 export const reputationStages=['Unestablished','Emerging','Recognised','Distinguished','Renowned','Legendary'];
 export const relationshipStages={
   RIVALRY:['Unestablished','Friction','Competing','Rivalry','Nemesis','Archrival'],
+  HOSTILITY:['Unestablished','Grudge','Bad Blood','Enmity','Blood Feud','Internecine Strife'],
   BOND:['Unestablished','Goodwill','Fellowship','Fealty','Shield Brother','Blood Sworn']};
-export const trackTitle={GALLANTRY:'Gallantry',CRUELTY:'Cruelty',CHIVALRY:'Chivalry',RIVALRY:'Rivalry',BOND:'Bond'};
+export const trackTitle={GALLANTRY:'Gallantry',CRUELTY:'Cruelty',CHIVALRY:'Chivalry',RIVALRY:'Rivalry',HOSTILITY:'Hostility',BOND:'Bond'};

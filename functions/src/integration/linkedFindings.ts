@@ -8,22 +8,7 @@ type Current=Awaited<ReturnType<typeof collectMyCurrentBattleHistory>>;
 type Game=Current['battles'][number]['sources'][number];
 type Bag=Record<string,any>;
 
-// A fixed opponent is proved from the original lobby as well as the roster.
-// A team assignment in an Event plan alone cannot supply earlier opposition.
-function opposed(game:Game,a:string,b:string){
- const {source,statistics}=game;
- const facts=statistics.matchFacts,lock=facts?.rules?.lockTeams;
- if(lock?.status!=='DECODED'||lock.value!==true||!Array.isArray(facts.players))return false;
- const team=(id:string)=>{
-  const p=source.roster.find(p=>p.playerId===id);
-  if(!p?.teamId)return;
-  const rows=facts.players.filter((f:Bag)=>f.replaySlot===p.replaySlot);
-  const t=rows.length===1?rows[0].lobbyTeamIdRaw:null;
-  return Number.isSafeInteger(t)&&t>0?t:undefined;
- };
- const x=team(a),y=team(b);
- return !!x&&!!y&&x!==y&&source.roster.find(p=>p.playerId===a)?.teamId!==source.roster.find(p=>p.playerId===b)?.teamId;
-}
+import {opposed,significantHelp} from './relationshipEvidence.js';
 
 // Require actual raids on a second eligible opponent during the same series.
 // A spare roster slot does not prove that another target was available.
@@ -68,8 +53,9 @@ export function linkedFindings(current:Pick<Current,'battles'|'occurrenceBattles
     const games=battles.get(id)?.sources;
     return games?.length&&games.every(g=>opposed(g,a,b));
    });
-   if(prior.length<3)continue;
-   facts={mercenary:false,earlierOpposedBattles:prior.length};
+   const help=significantHelp(game,a,b,claim.historicalPosition.recordingAtMs);
+   if(prior.length<3&&!help)continue;
+   facts={...help,mercenary:false,earlierOpposedBattles:prior.length};
   }else if(['H1','R2'].includes(claim.ruleId)&&codes.includes('Q03')){
    facts=focused(game,a,b);
   }

@@ -19,18 +19,18 @@ const focused=f=>f.earlierFellowshipAndDistinctiveHostility===true||
  (f.otherTargetsAvailable===true&&positive(f.raids)&&f.raids>=5&&positive(f.directed)&&
  f.directed<=f.raids&&4*f.directed>=3*f.raids);
 
-export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,state,unique}){
- const escalationEvidence=new Map();
+export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,state,unique,help}){
+ const escalationEvidence=new Map(),pairCandidates=[],honours=new Map();
  const questions=[],answers=unique(input.answers??[]),battles=unique(input.battles);
  const eligible=(battleId,eventId)=>battles.find(b=>b.battleId===battleId&&b.eventId===eventId&&b.officialMain===true);
  check(new Set(battles.map(b=>b.battleId)).size===battles.length);
- const ask=(code,respondent,counterpart,basis,choices,after,track)=>{
+ const ask=(code,respondent,counterpart,basis,choices,after,track,anchor)=>{
   const id=hash([input.version,code,respondent,counterpart,basis]);
   const rows=answers.filter(a=>a.id===id&&a.respondent===respondent&&a.status==='CURRENT'&&a.judgmentRef);
   check(rows.length<=1);
   const answer=rows.find(a=>position(a.position)&&cmp(after,a.position)<0);
   if(answer)check(choices.includes(answer.choice));
-  if(!questions.some(q=>q.id===id))questions.push({id,code,respondent,counterpart,after,track:track??null,choices,status:answer?'ANSWERED':'PENDING'});
+  if(!questions.some(q=>q.id===id))questions.push({id,code,respondent,counterpart,after,...(anchor?{anchor}:{}),track:track??null,choices,status:answer?'ANSWERED':'PENDING'});
   return answer;
  };
  const anchors=new Map(),lifetime=new Map(),drama=new Map(),events=new Set(),seasons=new Set();
@@ -95,6 +95,14 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
    }
    check(position(r.position)&&r.at>=r.available&&r.available>=r.end&&
     r.at<Math.min(r.available+7*day,(b.conclusion??b.end)+14*day));
+   if(name==='Honourable Conduct'){
+    honours.set(encode([battleId,author,recipient]),r);
+    if(help?.prior.has('honour:'+r.id)){
+     const subject=directed('RIVALRY',author,recipient);
+     movements.push({kind:'MOVE',subject,row:r,ch:b,at:r.position,own:false,units:1,speech:r,
+      claim:{claimId:r.id,incidentId:r.id,effect:'STRENGTHEN'},group:encode(['settled',r.id])});
+    }
+   }
    if(!rule){
     const subject={system:'REPUTATION',track:'CHIVALRY',playerId:recipient};
     const suppressed=claims.some(c=>c.row.battleId===battleId&&key(c.subject)===key(subject));
@@ -103,6 +111,20 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
     continue;
    }
    const i=r.incident;
+   if(rule==='H1'&&i?.opener){
+    const opening=input.openers?.find(x=>x.battleId===battleId&&x.eventId===eventId&&x.actor===recipient&&
+      x.victim===author&&x.gameId===i.gameId&&x.revision===i.opener&&x.kind===i.kind);
+    if(!opening||i.battleId!==battleId)continue;
+    const subject=directed('HOSTILITY',author,recipient);
+    movements.push({kind:'MOVE',subject,row:r,ch:b,at:r.position,own:false,units:1,speech:r,
+     claim:{claimId:r.id,incidentId:i.opener,effect:'STRENGTHEN'},group:encode(['grievance',i.opener,author])});
+    // A lighter opener proves no H1. Do not re-ask about this encounter.
+    for(const x of claims)if(x.row.battleId===battleId&&x.row.gameId===i.gameId&&
+     x.subject.fromPlayerId===recipient&&x.subject.toPlayerId===author&&
+     (opening.startedAtMs===undefined||x.at[3]>=opening.startedAtMs&&x.at[3]<=opening.endedAtMs))
+      grievances.add(encode([...episode(x),author,recipient]));
+    continue;
+   }
    // Reconstruct both binder and schedule commitments. A replacement recording
    // of the same Battle cannot inherit the original declaration.
    const c=i&&i.battleId===battleId&&claims.find(x=>x.claim.ruleId===rule&&
@@ -111,10 +133,24 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
     x.subject.fromPlayerId===recipient&&x.subject.toPlayerId===author&&
     x.claim.claimRevision===hash([hash([i.claimRevision,'AOF_LIVING_HISTORY_RECORDING_COMPETITION_1',rule,x.claim.policy]),x.ch.order.key]));
    if(!c||cmp(c.at,r.position)>=0){audit.push({claimId:r.id,reason:'NO_CURRENT_EPISODE'});continue;}
+   if(name==='Worthy Adversary')honours.set(encode([battleId,author,recipient]),r);
    adjust(c,r,1,r.position);
    if(rule==='H1'){
     grievances.add(encode([...episode(c),author,recipient]));
-    escalationEvidence.set(encode(['LOCKED_RUPTURE',...episode(c),author,recipient]),r.position);
+    // A complaint is never itself evidence of a rupture.
+    const rupture=input.ruptures?.find(x=>x.proofRevision&&x.status==='SOURCE_ADMITTED'&&
+     x.battleId===battleId&&x.gameId===i.gameId&&x.sourceAuthority===i.authorityRevision&&
+     x.claimRevision===c.claim.claimRevision&&x.incidentId===c.claim.incidentId&&
+     x.victim===author&&x.actor===recipient&&x.effectiveAlliance===true&&
+     x.unilateralBreak===true&&x.hostileAftermath===true);
+    if(rupture){
+     escalationEvidence.set(encode(['LOCKED_RUPTURE',...episode(c),author,recipient]),r.position);
+     if(help?.prior.has('breach:'+c.group)){
+      const bond=directed('BOND',recipient,author);
+     movements.push({kind:'MOVE',subject:bond,row:c.row,ch:c.ch,at:r.position,own:false,units:1,speech:r,
+      claim:{claimId:r.id,incidentId:c.claim.incidentId,effect:'WEAKEN'},group:encode(['rupture',r.id])});
+     }
+    }
    }
    const olive=name==='Olive Branch';
    feel(c,r,olive?'HOSTILITY':c.subject.track,1,r.position,false,olive?'WEAKEN':'STRENGTHEN');
@@ -138,7 +174,30 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
    adjust(c,a,a.choice==='GREATER_COMMAND'?-1:1,a.position,true);
    if(a.choice==='MAY_SURPASS')feel(c,a,'RIVALRY',1,a.position,true);
   }
-  reflections(claims,grievances,adjust,feel);
+  // Threat-linked B1 is already independently admitted. H3 for the
+  // helper additionally needs their earlier Hostility. A recipient's
+  // interpretation can never serve as the helper's evidence.
+  const turning=new Set();
+  for(const c of byGroup.values()){
+   const prior=help?.prior.get(c.group);
+   if(!prior)continue;
+   const {fromPlayerId:other,toPlayerId:owner}=c.subject;
+   if(prior.helper){
+    const subject=directed('HOSTILITY',other,owner);
+    movements.push({...c,subject,own:false,reciprocityProof:null,units:1,
+     claim:{...c.claim,ruleId:'H3',claimId:hash(['H3',c.claim.claimId]),effect:'WEAKEN'},
+     group:encode(['H3',c.group])});
+   }
+   if(!prior.recipient||input.statements.some(r=>r.name==='Olive Branch'&&r.validity==='CURRENT'&&
+      r.incident?.claimId===c.claim.claimId&&r.author===owner&&r.recipient===other))continue;
+   turning.add(c.group);
+   const a=ask('Q08',owner,other,['HELP',...episode(c),c.claim.claimRevision,prior.recipient],
+    ['SOFTENED','DID_NOT','UNCERTAIN'],c.at,'HELP');
+   if(!a||a.choice==='UNCERTAIN')continue;
+   adjust(c,a,a.choice==='SOFTENED'?1:-1,a.position,true);
+   if(a.choice==='SOFTENED')feel(c,a,'HOSTILITY',1,a.position,true,'WEAKEN');
+  }
+  reflections(claims.filter(c=>!turning.has(c.group)),grievances,adjust,feel);
   for(const [group,list] of adjustments){
    const c=byGroup.get(group),grade=grades.indexOf(c.units);
    check(grade>=0);
@@ -212,14 +271,16 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
  }
  function betrayal(r,ch,at){
   const b=eligible(ch.battleId,ch.eventId);
-  if(!b||!b.humans.includes(r.victimPlayerId)||!b.humans.includes(r.responsiblePlayerId)||
+  if(!b?.settled||!b.humans.includes(r.victimPlayerId)||!b.humans.includes(r.responsiblePlayerId)||
     r.victimPlayerId===r.responsiblePlayerId)return false;
   const code=b.emperor===r.victimPlayerId?'Q07':'Q04';
   const a=ask(code,r.victimPlayerId,r.responsiblePlayerId,
    [ch.battleId,ch.gameId,ch.sourceAuthority,r.incidentId,r.incidentRevision,r.strictProofRef],
    ['BETRAYED','FAIR_GAME','WITHHOLD'],at);
-  return a?.choice==='BETRAYED'&&r.victimJudgment==='BETRAYED'&&
-   r.bindingVictimJudgmentRef?.kind==='JUDGMENT'&&a.judgmentRef===r.bindingVictimJudgmentRef.id;
+  return a?.choice==='BETRAYED'&&(
+   r.victimJudgment==='PENDING'&&r.bindingVictimJudgmentRef===null||
+   r.victimJudgment==='BETRAYED'&&
+   r.bindingVictimJudgmentRef?.kind==='JUDGMENT'&&a.judgmentRef===r.bindingVictimJudgmentRef.id);
  }
  // Rebuild every gate from its qualifying prefix. Future or corrected testimony
  // cannot unlock an earlier question with a different evidence commitment.
@@ -236,6 +297,17 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
  };
  function observe(e){
   const s=e.subject;
+  if(help&&input.ruptures?.length&&e.kind==='MOVE'&&!e.adjustment&&e.claim.ruleId==='H1'&&
+    states.get(key({...s,track:'BOND'}))?.stage>0)help.next.set('breach:'+e.group,true);
+  if(help&&input.reconciliation&&e.kind==='MOVE'&&!e.adjustment&&e.claim.ruleId==='B1'&&eligible(e.row.battleId,e.row.eventId)?.settled){
+   const prior=d=>{
+    const k=key({...d,track:'HOSTILITY'}),h=states.get(k);
+    if(!h?.stage||h.transitions.at(-1)?.at[0]>=e.at[0])return null;
+    return prefixes.get(k);
+   };
+   const helper=prior(s),recipient=prior(opposite(s));
+   if(helper||recipient)help.next.set(e.group,{helper,recipient});
+  }
   if(s.system!=='RELATIONSHIP'||e.kind==='ESCALATION'||e.kind==='MOVE'&&!e.allocated)return;
   const k=key(s);
   prefixes.set(k,hash([prefixes.get(k),e.kind,e.at,e.claim?.claimId,e.claim?.claimRevision,e.row.sourceAuthority,
@@ -282,7 +354,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   for(const r of unique(input.escalations??[])){
    const ch=source(r),at=ch&&where(ch,r.historicalPosition);
    const b=eligible(r.battleId,r.eventId);
-   if(!at||!r.revision||r.status!=='QUALIFIED'||!b||!b.humans.includes(r.a)||!b.humans.includes(r.b)||r.a===r.b)continue;
+   if(!at||!r.revision||r.status!=='QUALIFIED'||!b?.settled||!b.humans.includes(r.a)||!b.humans.includes(r.b)||r.a===r.b)continue;
    const track=new Map([['NEMESIS','RIVALRY'],['STREAK_ENDED_CLOSE','RIVALRY'],['GRUDGE_MATCH','HOSTILITY'],
     ['LOCKED_RUPTURE','HOSTILITY'],['BROTHERS_IN_ARMS','BOND'],['IMPORTANT_ASSIST','BOND']]).get(r.kind);
    if(!track)continue;
@@ -291,6 +363,12 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
     const direct=linked(r.a,r.b),reverse=r.kind==='IMPORTANT_ASSIST'?linked(r.b,r.a):undefined;
     if(direct&&reverse)continue;
     const evidence=direct??reverse;
+    if(!evidence&&input.pairOwner===r.b&&r.kind==='IMPORTANT_ASSIST'){
+     // The beneficiary alone supplies the interpretation. The server
+     // joins this witness only with the beneficiary's matching candidate.
+     out.push({kind:'ESCALATION',row:r,subject:directed(track,r.a,r.b),at:input.peerTimes?.[r.revision]??at,ch});
+     continue;
+    }
     if(!evidence||cmp(at,evidence)>0)continue;
     // Canonicalise the beneficiary first, irrespective of how a pair was enumerated.
     const row=reverse?{...r,a:r.b,b:r.a}:r;
@@ -299,24 +377,50 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   }
   return out;
  }
- function reckoning({subject,row,at},cfg,blocked){
+ function reckoning({subject,row,at,ch},cfg,blocked){
   const {track}=subject,dirs=[subject,opposite(subject)],cost=cfg.stages.RELATIONSHIP[track].up[3];
   if(dirs.some(d=>blocked(d,at)))return;
   const ready=d=>states.get(key(d))?.stage===3&&states.get(key(d)).upBank>=cost&&
    (banks.get(key(d))??[]).reduce((n,part)=>n+(part.independent?part.units:0),0)>=cost/2;
-  if(track==='RIVALRY'?!dirs.some(ready):!dirs.every(ready))return;
   if(track==='RIVALRY'&&![row.a,row.b].includes(row.winner))return;
-  const basis=[row.battleId,row.gameId,row.sourceAuthority,row.revision,row.kind,row.winner,at,...dirs.map(d=>prefixes.get(key(d)))];
-  const replies=dirs.map(d=>ask('Q12',d.fromPlayerId,d.toPlayerId,basis,
-    track==='RIVALRY'?['SUPERIOR','EASY','WORTH','NEITHER']:['YES','NO'],at,track)?.choice);
-  if(replies.some(a=>!a))return;
+  const choices=track==='RIVALRY'?['SUPERIOR','EASY','WORTH','NEITHER']:['YES','NO'];
+  const own=dirs.find(d=>d.fromPlayerId===input.pairOwner);
+  let replies;
+  if(input.pairOwner){
+   if(!own)return;
+   const id=hash([row.eventId,row.battleId,row.gameId,row.revision,row.kind,row.a,row.b,row.winner]);
+   const prefix=hash([id,key(own),prefixes.get(key(own)),row.sourceAuthority,at]);
+   const requiresAnswer=row.kind==='IMPORTANT_ASSIST'&&input.pairOwner===row.a;
+   pairCandidates.push({id,prefix,owner:input.pairOwner,peer:own.toPlayerId,track,ready:ready(own),at,
+    battleId:row.battleId,eventId:row.eventId,revision:row.revision,requiresAnswer,...(requiresAnswer?{when:at[3]}:{})});
+   const decision=input.decisions?.[id];
+   if(!decision)return;
+   const answer=ask('Q12',own.fromPlayerId,own.toPlayerId,[id,decision.basis],choices,at,track,[ch.order.event,ch.order.battle,ch.order.game]);
+   replies=dirs.map(d=>d===own?answer?.choice:decision.peerChoice);
+  }else{
+   if(track==='RIVALRY'?!dirs.some(ready):!dirs.every(ready))return;
+   const basis=[row.battleId,row.gameId,row.sourceAuthority,row.revision,row.kind,row.winner,at,...dirs.map(d=>prefixes.get(key(d)))];
+   replies=dirs.map(d=>ask('Q12',d.fromPlayerId,d.toPlayerId,basis,choices,at,track)?.choice);
+  }
+  if(track==='HOSTILITY'&&row.kind==='GRUDGE_MATCH')dirs.forEach((d,i)=>{
+   const honour=honours.get(encode([row.battleId,d.fromPlayerId,d.toPlayerId]));
+   if(honour&&cmp(at,honour.position)<0){
+    replies[i]='YES';
+    if(honour.name==='Honourable Conduct')help.next.set('honour:'+honour.id,true);
+   }
+  });
+  if(replies.some(a=>!choices.includes(a)))return;
   const loser=row.a===row.winner?1:0,friendly=replies.every(a=>a==='WORTH');
   dirs.forEach((d,i)=>{
+   if(own&&d!==own)return;
    const s=state(d);
    const stage=track==='BOND'?(replies[i]==='YES'?4:3):track==='HOSTILITY'?(replies[i]==='YES'?2:4):
     friendly||replies[loser]==='SUPERIOR'||i!==loser&&replies[i]==='EASY'?3:4;
-   if(stage===s.stage)s.upBank=0;
+   const surplus=stage===4?Math.max(0,s.upBank-cost):0;
    transition(s,stage,at);
+   s.upBank=surplus;
+   s.dormant=false;
+   prefixes.set(key(d),hash([prefixes.get(key(d)),row.revision,stage,at]));
    banks.delete(key(d));
    if(track==='RIVALRY'&&friendly){
     const bond=state({...d,track:'BOND'});
@@ -324,5 +428,5 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
    }
   });
  }
- return {questions,resolve,limit,observe,crossing,escalations,reckoning,betrayal};
+ return {questions,pairCandidates,resolve,limit,observe,crossing,escalations,reckoning,betrayal};
 }

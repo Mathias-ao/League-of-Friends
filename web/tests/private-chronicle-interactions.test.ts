@@ -268,3 +268,18 @@ test('private Recognition uses its own slot without showing the gate or collecti
   assert.equal(c.calls[0].linkedSlotId,slotId);
  }finally{await c.close();}
 });
+
+for(const [family,choice,label] of [['Q04','BETRAYED','Betrayal'],['Q07','BETRAYED','High Treason'],
+ ['Q12_RIVALRY','WORTH','acknowledge their worth'],['Q12_HOSTILITY','YES','Yes'],['Q12_BOND','NO','No'],
+ ['Q08_HELP','DID_NOT','It did not']]){
+ test(family+' keeps the private judgment a draft until confirmed',async()=>{
+  const c=await setup();try{
+   const v=view();v.testOnly=false;
+   Object.assign(v.invitations[0],{family,slotId:'linked-'+'a'.repeat(64),questionContext:'LINKED_QUESTION_1',choices:[choice]});
+   c.set(v);await c.render('owner',true);await c.click('Review my invitations');
+   assert.doesNotMatch(document.body.textContent!,/threshold|units|stage IV|also asked|their answer/i);
+   await c.click(label);assert.equal(c.calls.length,0);
+   await c.click('Save my private perspective');assert.equal(c.calls[0].choiceId,choice);
+  }finally{await c.close();}
+ });
+}
