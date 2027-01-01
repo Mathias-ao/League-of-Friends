@@ -32,6 +32,7 @@ const MATRIX={
   'privateCouncil/disclosure-e1':[],
   'privateCouncil/access-reader':[],
   'runtimePolicies/linkedHistoryV1':[],
+  'runtimePolicies/relationshipLeagueV1':[],
   'players/author/chronicleRareControls/v1/socialV1InvitationSlots/linked-question':[],
   'players/author/chronicleRareControls/v1/socialV1InvitationSlots/linked-question/judgments/v1':[],
   // Chronicle invitations, binding judgments and rare-moment reviews.
