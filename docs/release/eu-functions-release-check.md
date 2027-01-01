@@ -1,6 +1,6 @@
 # EU staging Functions release check
 
-Run this after every Functions deployment, including a deployment of one Function, and before reporting a release complete or uploads restored:
+Run this with the normal settings file after every Functions deployment, including a deployment of one Function, and before reporting a release complete. During a release that pauses uploads, the final check comes after uploads are restored:
 
 ```sh
 cd functions
@@ -34,6 +34,14 @@ gcloud run services add-iam-policy-binding <lowercase service name> --project ag
 
 ## Pausing recording uploads
 
-`uploadReplayGzip` or `uploadReplay` receives the original and `processRecordingUpload` processes it. All three read `AOF_NATIVE_PLAYER_UPLOAD`, so pause and restore them together. While paused, run the check with the paused settings file. After restoring, it must pass with the normal file.
+`uploadReplayGzip` or `uploadReplay` receives the original and `processRecordingUpload` processes it. All three read `AOF_NATIVE_PLAYER_UPLOAD`, so pause and restore them together. Only these three carry the pause. All other Functions are deployed once, with the normal settings file.
 
-Functions that do not read the setting must match too. The check deliberately does not depend on a hand-kept list of consumers.
+While uploads are paused, the release check cannot pass with either settings file. Confirm the pause on the three upload Functions directly instead:
+
+```sh
+gcloud run services list --project age-of-friends-staging-eu --region europe-west1 --flatten="spec.template.spec.containers[0].env[]" --filter="metadata.name=(uploadreplay uploadreplaygzip processrecordingupload) AND spec.template.spec.containers.env.name=AOF_NATIVE_PLAYER_UPLOAD" --format="table(metadata.name,spec.template.spec.containers[0].env.value,status.latestCreatedRevisionName,status.latestReadyRevisionName)"
+```
+
+All three must show `paused`, and for each the latest created revision must also be the latest ready one. Then make sure that no recording is queued or being processed.
+
+After restoring, run the check with the normal settings file. It must say `VERIFIED`. Functions that do not read the setting must match too: the check deliberately does not depend on a hand-kept list of consumers.
