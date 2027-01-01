@@ -450,7 +450,7 @@ Council declarations never supply reciprocity credits. Strict Treachery keeps it
 
 **Rivalry IV: the Nemesis Challenge.**
 1. When A's Rivalry toward B holds the IV units, A may pay for a Nemesis Challenge ([12 §6.1](12-war-room.md#61-rivalry--the-upset-and-formal-duel)).
-2. B meets it in the significant-event window. Accepting escalates both directions to Nemesis IV and consents to the league announcement (§17.2). Declining costs nothing and is never labelled.
+2. B meets it in the significant-event window. Accepting escalates both directions to Nemesis IV, whatever stage and units B holds (confirmed by the owner, 1 January 2027), and consents to the league announcement (§17.2). Declining costs nothing and is never labelled.
 3. After the match, Q12 asks both players:
 
 | Answers | Result |
@@ -486,7 +486,7 @@ Council declarations never supply reciprocity credits. Strict Treachery keeps it
 | Either seals a grievance about the match, opened by recorded data (for example Abandonment) | Bond weakens under B4, and Hostility may begin |
 
 **Through a significant recorded event.** Without a challenge, a significant recorded event between the pair opens the same Q12, privately and with no league announcement:
-- **Rivalry:** a close Game ([11 §8](11-chronicle.md)) that ends a winning streak of 3 or more.
+- **Rivalry:** a close Game ([11 §8](11-chronicle.md)) that ends a winning streak of 3 or more. One direction with the IV units opens Q12 for both players. Here only a direction that holds its own IV units can rise to IV; the other keeps its stage and units. A direction already at IV follows the table, so it can cool to III.
 - **Hostility:** a betrayal locked in by a recorded rupture and the victim's grievance.
 - **Bond:** a significant assist ([11 §8](11-chronicle.md)) that the beneficiary called "particularly important" in Q02.
 
