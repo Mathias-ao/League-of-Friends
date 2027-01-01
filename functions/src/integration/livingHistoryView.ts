@@ -9,13 +9,14 @@ import type {projectSocialEventProgression} from './socialEventProgression.js';
 
 export const LIVING_HISTORY_VIEW_VERSION='AOF_LIVING_HISTORY_OWNER_VIEW_1' as const;
 type Groups=ReturnType<typeof projectSocialEventProgression>;
-export type LivingHistoryTrack='GALLANTRY'|'CHIVALRY'|'CRUELTY'|'RIVALRY'|'BOND';
+export type LivingHistoryTrack='GALLANTRY'|'CHIVALRY'|'CRUELTY'|'RIVALRY'|'BOND'|'HOSTILITY';
 export interface LivingHistoryRow {
   readonly track:LivingHistoryTrack;
   /** Relationship rows only, relative to the owner; the other Retainer is named, never their history. */
   readonly direction:'OUTGOING'|'INCOMING'|null;readonly otherPlayerId:string|null;
   readonly progression:'PRIVATE_PREVIEW'|'PENDING'|'UNAVAILABLE';
   readonly stage:number|null;readonly upBank:number|null;readonly careerUnits:number|null;
+  readonly dormant?:boolean;
   readonly reasonCodes:readonly string[];
 }
 export interface LivingHistoryView {
@@ -31,7 +32,7 @@ export interface LivingHistoryView {
 const TRACKS=new Set<string>(['GALLANTRY','CHIVALRY','CRUELTY','RIVALRY','BOND']);
 const owned=(s:Subject,owner:string)=>s.system==='REPUTATION'?s.playerId===owner:s.fromPlayerId===owner||s.toPlayerId===owner;
 
-export function projectLivingHistoryView(input:{owner:string;groups:Groups;pendingSources:readonly HostedPendingSource[];
+export function projectLivingHistoryView(input:{owner:string;ownerHostility?:boolean;groups:Groups;pendingSources:readonly HostedPendingSource[];
   coverage:{ownBattles:number;ownGames:number;currentSources:number}}):LivingHistoryView {
   const {owner,groups,pendingSources}=input,rows:LivingHistoryRow[]=[];
   for(const group of groups){
@@ -40,7 +41,8 @@ export function projectLivingHistoryView(input:{owner:string;groups:Groups;pendi
     const overlap=withheld.includes('EVENT_OVERLAP_UNRESOLVED');
     for(const p of group.history.projections){
       const s=p.subject;
-      if(!owned(s,owner)||!TRACKS.has(s.track))continue;
+      const permitted=input.ownerHostility&&s.system==='RELATIONSHIP'&&s.track==='HOSTILITY'&&s.fromPlayerId===owner;
+      if(!owned(s,owner)||!permitted&&!TRACKS.has(s.track))continue;
       const affected=pendingSources.filter(src=>!src.rosterPlayerIds||(s.system==='REPUTATION'?
         src.rosterPlayerIds.includes(s.playerId):src.rosterPlayerIds.includes(s.fromPlayerId)&&src.rosterPlayerIds.includes(s.toPlayerId)));
       const base={track:s.track as LivingHistoryTrack,
@@ -57,7 +59,7 @@ export function projectLivingHistoryView(input:{owner:string;groups:Groups;pendi
         rows.push({...base,progression:'PENDING',...hidden,
           reasonCodes:[p.pendingReasons.some(r=>r.includes('ORDER_UNAVAILABLE'))?'HISTORICAL_ORDER_PENDING':'SOURCE_EVIDENCE_INCOMPLETE']});continue;
       }
-      rows.push({...base,progression:'PRIVATE_PREVIEW',stage:p.currentStage,
+      rows.push({...base,progression:'PRIVATE_PREVIEW',stage:p.currentStage,...(p.dormant?{dormant:true}:{}),
         upBank:s.system==='RELATIONSHIP'?p.upBank:null,careerUnits:s.system==='REPUTATION'?(p.careerUnits??null):null,
         reasonCodes:overlap?['EVENT_RECORDING_OVERLAP_WITHHELD']:[]});
     }

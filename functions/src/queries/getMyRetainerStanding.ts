@@ -28,10 +28,10 @@ export async function readMyRetainerStanding(input:Input){
     return grandOpening(reveal).open?JSON.stringify([reveal.revision,reveal.authorizationRef]):null;
   };
   const before=await opening();
-  const preview=before!==null&&linkedEnabled(input.env)&&!!previewPolicy(input.env,
+  const preview=before!==null&&linkedEnabled(input.env)&&previewPolicy(input.env,
     (await input.db.doc(linkedPath).get()).data(),input.actor.playerId);
   let view;
-  try{view=await (input.history??readMyCommonSocialHistory)({...input,linkedPreview:preview});}
+  try{view=await (input.history??readMyCommonSocialHistory)({...input,linkedPreview:!!preview});}
   catch(error){
     // A hard ceiling or a gap in a linked career is not an empty career.
     // Authorization failures and changed membership still fail the request.
@@ -42,7 +42,7 @@ export async function readMyRetainerStanding(input:Input){
   }
   // An opening or reopening during the read changes what may leave: ask again rather than guess.
   if(view.ownerPlayerId!==input.actor.playerId||await opening()!==before)throw sealed();
-  return projectRetainerStanding(view,before!==null);
+  return projectRetainerStanding(view,before!==null,!!preview&&preview.ownerHostility===true);
 }
 
 export const getMyRetainerStanding=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB',secrets:['REPLAY_WORKER_AUTH_TOKEN']},async request=>{

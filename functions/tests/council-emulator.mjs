@@ -368,3 +368,23 @@ assert.equal((await operate('answers')).length,1);
 assert.deepEqual(await operate('answers',{},otherReader),[]);
 assert.deepEqual(await operate('answers',{},{...principal,authUid:'replacement'}),[]);
 console.log('Private linked invitations passed');
+
+framePolicy.questionCodes.push('Q04','Q07','Q12');
+for(const [code,track,choices] of [['Q04',null,['BETRAYED','FAIR_GAME','WITHHOLD']],
+ ['Q07',null,['BETRAYED','FAIR_GAME','WITHHOLD']],['Q12','BOND',['YES','NO']]]){
+ const participants=code==='Q12'?[principal,otherReader]:[principal];
+ for(const p of participants)questions.push({code,track,choices,id:digest([code,p.playerId]),respondent:p.playerId,
+  counterpart:p===principal?'other':'author',status:'PENDING',after:[1,1,1,0,1]});
+ for(const p of participants){
+  const {invitation:i}=await operate('offer',{},p);
+  assert.equal(i.family,code+(track?'_'+track:''));
+  const r={...submitQuestion,requestId:code+p.playerId,choiceId:choices[0],linkedSlotId:i.slotId,opportunityRevision:i.opportunityRevision};
+  await assert.rejects(operate('act',r,p===principal?otherReader:principal));
+  await assert.rejects(operate('act',{...r,confirmed:false},p));
+  const results=await Promise.all([operate('act',r,p),operate('act',r,p)]);
+  assert.equal(results.filter(x=>x.idempotent).length,1);
+ }
+}
+assert.equal((await operate('answers',{},otherReader)).length,1);
+assert.ok((await operate('list',{},otherReader)).every(s=>s.family==='Q12_BOND'));
+console.log('Binding victim judgments and separate bilateral delivery passed');

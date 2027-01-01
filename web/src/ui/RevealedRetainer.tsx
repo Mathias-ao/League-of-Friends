@@ -95,11 +95,11 @@ export function RevealedRetainer({repository,ownerId,players,part,shared}:{repos
     {part==='company'&&standing.value&&!relationships&&<section><p role="status" className="revealed-note">Not yet revealed.</p></section>}
     {part!=='nature'&&standing.value&&relationships&&<section className="revealed-relationships" aria-label="Relationships"><h3>The company you keep</h3>
       {!standing.value.complete&&<p role="status" className="revealed-note">Some records are not yet readable.</p>}
-      {!pairs.length?<p className="revealed-note">{standing.value.complete?'No rivalry or bond is yet established.':'Developing.'}</p>:
+      {!pairs.length?<p className="revealed-note">{standing.value.complete?'No relationship is yet established.':'Developing.'}</p>:
         <ul>{pairs.map(other=><li key={other}><strong>{nameOf(other)}</strong>
           <dl>{relationships.filter(row=>row.otherPlayerId===other).map(row=><div key={row.track+row.direction}>
             <dt>{trackTitle[row.track]} · {row.direction==='OUTGOING'?'yours toward '+nameOf(other):nameOf(other)+'’s toward you'}</dt>
-            <dd>{standingText(row,relationshipStages[row.track])}</dd></div>)}</dl></li>)}</ul>}
+            <dd>{standingText(row,relationshipStages[row.track])}{row.dormant?' · Dormant':''}</dd></div>)}</dl></li>)}</ul>}
     </section>}
   </section>;
 }

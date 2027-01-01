@@ -4,6 +4,7 @@
  * behind the Grand Opening veil. A future authorized preview or Retainer surface
  * must wrap this function; no administrative bypass exists here.
  * Gates, source derivation and the final fence reuse the EU private reader. */
+import {prepareBilateral} from '../integration/bilateralHistory.js';
 import {linkedEnabled,unavailable} from '../integration/linkedHistoryPolicy.js';
 import {collectLinkedReplay} from '../integration/linkedHistory.js';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -80,6 +81,7 @@ async function buildCommonSocialHistory(input:Input){
     let facts:QualifiedEventEvidence[]=[];
     const linked=!input.admit&&input.linkedPreview&&linkedEnabled(input.env);
     if(linked&&pendingSources.length)throw unavailable();
+    const join=linked?await prepareBilateral(input,controller,started,check):null;
     let replay:Awaited<ReturnType<typeof collectLinkedReplay>>|undefined;
     // Event consent and testimony join the one transaction that fences the whole
     // source, membership, schedule and policy dependency witness.
@@ -90,6 +92,7 @@ async function buildCommonSocialHistory(input:Input){
         reckoningEnabled:input.env.AOF_RECKONING_V1==='enabled'});
       if(linked)replay=await collectLinkedReplay(input,tx,current,policy.revision,bound);
       await policy.revalidate(tx);
+      if(join&&replay)await join(tx,replay,()=>projectSocialEventProgression(owner,current,facts,actual,recording,replay)[0].history);
     });
     check();
     // A source that the worker or the deadline withheld may succeed next time. The other reasons rest on
@@ -97,7 +100,7 @@ async function buildCommonSocialHistory(input:Input){
     if(pendingSources.slice(current.pending.length).some(p=>!['SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE','RECORDING_TOO_LARGE'].includes(p.reason??'')))
       input.profile?.incomplete();
     if(linked&&(!replay||Date.now()>=replay.expiresMs))throw unavailable();
-    const view=projectLivingHistoryView({owner,groups:projectSocialEventProgression(owner,current,facts,actual,recording,replay),
+    const view=projectLivingHistoryView({owner,ownerHostility:replay?.policy.ownerHostility,groups:projectSocialEventProgression(owner,current,facts,actual,recording,replay),
       pendingSources,coverage:{ownBattles:current.coverage.ownBattles,ownGames:current.coverage.ownGames,
         currentSources:current.coverage.currentSources}});
     const admit=input.admit;

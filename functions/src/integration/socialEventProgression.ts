@@ -1,3 +1,6 @@
+import {qualifyStrict} from './strictBetrayal.js';
+import {prepareBilateral} from './bilateralHistory.js';
+import {grievanceOpeners,recordedEscalations} from './relationshipEvidence.js';
 import {linkedFindings} from './linkedFindings.js';
 import {interact} from './linkedQuestions.js';
 import {linkedEnabled,unavailable} from './linkedHistoryPolicy.js';
@@ -25,7 +28,7 @@ const repRule=(track:string)=>track==='CHIVALRY'?'CH2':track==='CRUELTY'?'C1':'G
 export function projectSocialEventProgression(owner:string,
   current:Pick<Current,'battles'|'occurrenceBattles'>&Partial<Pick<Current,'progressionExcludedBattles'>>,
   deeds:readonly QualifiedEventEvidence[],occurrenceEnabled:boolean,recording?:RecordingCompetitionEvidence,
-  privateReplay?:{anchors?:{battleId:string}[];policy?:{questionCodes:string[]};orders?:ReturnType<typeof deriveScopedOccurrenceOrders>;linkedHistory:LinkedHistory;treachery?:StrictTreacheryInput[]}){
+  privateReplay?:{reviewedLosses?:Record<string,any>[];anchors?:{battleId:string}[];policy?:{questionCodes:string[];seriousAttacks?:boolean;acceptedEliminations?:boolean};orders?:ReturnType<typeof deriveScopedOccurrenceOrders>;linkedHistory:LinkedHistory;treachery?:StrictTreacheryInput[]}){
   // Supplied only by trusted server readers and the private calibration runner. No callable accepts snapshots.
   // Cross-track gates and career limits need the complete timeline, not a series
   // of independently evaluated per-track projections.
@@ -44,7 +47,14 @@ export function projectSocialEventProgression(owner:string,
     entries.push(deed);
     histories.set(key,entries);
   }
-  for(const deed of deeds){
+  const contests=privateReplay?.linkedHistory.contestVersion==='PLAYED_CONTEST_1';
+  const played=[...deeds];
+  if(contests)for(const d of privateReplay?.linkedHistory.duels??[]){
+   for(const issue of [true,false])played.push({kind:issue?'CHALLENGE_INITIATIVE':'VOLUNTARY_ACCEPTANCE',
+     actorPlayerId:issue?d.issuer:d.opponent,targetPlayerId:issue?d.opponent:d.issuer,
+     battleId:d.battleId,eventId:d.eventId,sourceRevision:d.revision,significance:0.5,repeatedChallenge:false});
+  }
+  for(const deed of played){
     if(deed.actorPlayerId!==owner&&deed.targetPlayerId!==owner)continue;
     if(deed.kind==='MERCENARY_ASSISTANCE'){add('B3',deed);add('CH2',deed);}
     else if(deed.kind==='RECKONING_ELIMINATION')add('R1',deed);
@@ -88,7 +98,13 @@ export function projectSocialEventProgression(owner:string,
       const chapter=known.get(row.battleId);
       if(!chapter||chapter.eventId!==row.eventId)return [];
       const ruleId=family==='R1'&&row.kind==='RECKONING_ELIMINATION'?'R3':family;
-      return [{battleId:row.battleId,eventId:row.eventId,gameId:chapter.gameId,sourceAuthority:chapter.sourceAuthority,
+      // Only a completed bilateral choice earns the contest exception.
+      const counterpart=rows.some(other=>other.battleId===row.battleId&&other.eventId===row.eventId&&
+        other.actorPlayerId===row.targetPlayerId&&other.targetPlayerId===row.actorPlayerId&&
+        other.kind===(row.kind==='CHALLENGE_INITIATIVE'?'VOLUNTARY_ACCEPTANCE':'CHALLENGE_INITIATIVE'));
+      const role=ruleId==='R3'?'ELIMINATOR':ruleId==='B3'?'SERVICE':ruleId==='R1'&&counterpart?
+        row.kind==='CHALLENGE_INITIATIVE'?'ISSUER':'ACCEPTOR':undefined;
+      return [{...(contests&&role?{contestRole:role}:{}),battleId:row.battleId,eventId:row.eventId,gameId:chapter.gameId,sourceAuthority:chapter.sourceAuthority,
         actorPlayerId:row.actorPlayerId,targetPlayerId:row.targetPlayerId,evidenceRevision:row.sourceRevision,
         ruleId,significanceBandId:String(ruleId==='G1'?row.gallantry:row.significance),
         contributionKey:JSON.stringify(['EVENT',row.kind,row.actorPlayerId,row.targetPlayerId])}];
@@ -133,7 +149,10 @@ export function projectSocialEventProgression(owner:string,
     const hasEventDeed=(bucket:string)=>{
       const [kind,battleId,a,b]=JSON.parse(bucket) as string[];
       const career=kind==='G1'||kind==='CH2'||kind==='C1';
-      return contributions.some(c=>c.battleId===battleId&&(career?
+      return contributions.some(c=>c.battleId===battleId&&
+        // Choosing to play and competing inside the Game are distinct.
+        // An elimination or service can still overlap the recorded deed.
+        !(kind==='R1'&&['ISSUER','ACCEPTOR'].includes(c.contestRole??''))&&(career?
         c.ruleId===kind&&c.targetPlayerId===a:c.actorPlayerId===a&&c.targetPlayerId===b));
     };
     for(const [bucket,items] of effectBuckets){
@@ -183,8 +202,32 @@ export function projectSocialEventProgression(owner:string,
     if(privateReplay.anchors&&privateReplay.policy?.questionCodes.length){
       linkedHistory.findings=linkedFindings(current,privateReplay.anchors.map(a=>a.battleId),effects,privateReplay.policy.questionCodes);
     }
-    const history=evaluateHistory({calibration,linkedHistory,treachery:privateReplay.treachery,
-      chapters:prepared.flatMap(g=>g.inputs.chapters),eventContributions:prepared.flatMap(g=>g.inputs.eventContributions),
+    const chapters=prepared.flatMap(g=>g.inputs.chapters);
+    if(privateReplay.anchors&&privateReplay.orders){
+     // A strict incident, an attack opening only speech, or the end of a
+     // streak need not have an ordinary graded claim in the same Game.
+     for(const b of current.battles)for(const {source:s} of b.sources){
+      if(chapters.some(ch=>ch.battleId===b.battleId&&ch.gameId===s.gameId))continue;
+      const order=privateReplay.orders.find(o=>o.battleId===b.battleId&&o.gameId===s.gameId)?.order;
+      if(!order||s.outcome.qualification!=='OFFICIAL')continue;
+      chapters.push({battleId:b.battleId,matchId:b.battleId,gameId:s.gameId,gameGuid:s.gameGuid,eventId:s.eventId,
+       seasonId:s.seasonId,sourceAuthority:s.authorityRevision,revision:s.statisticsRevision,state:'READY',order});
+     }
+     if(privateReplay.policy)linkedHistory.openers=grievanceOpeners(current,deeds,privateReplay.policy);
+     if(privateReplay.policy?.questionCodes.includes('Q12')&&linkedHistory.pairOwner)
+      linkedHistory.escalations=recordedEscalations(current,privateReplay.anchors.map(a=>a.battleId),linkedHistory,chapters,effects);
+    }
+    const treachery=[...privateReplay.treachery??[]];
+    for(const proof of privateReplay.reviewedLosses??[]){
+     const b=linkedHistory.battles.find(b=>b.battleId===proof.battleId);
+     const games=battles.get(proof.battleId)?.sources;
+     if(!b||games?.length!==1||owner!==proof.victim)continue;
+     const chapter=chapters.find(c=>c.battleId===b.battleId&&c.gameId===games[0].source.gameId);
+     const row=chapter&&qualifyStrict(games[0],chapter,b,deeds,proof);
+     if(row)treachery.push(row);
+    }
+    const history=evaluateHistory({calibration,linkedHistory,treachery,
+      chapters,eventContributions:prepared.flatMap(g=>g.inputs.eventContributions),
       effects,actorWitnesses:prepared.flatMap(g=>g.inputs.actorWitnesses)});
     return [{history,withheldRecording:prepared.flatMap(g=>g.withheldRecording),
       missingBattles:[...new Set(prepared.flatMap(g=>g.missingBattles))]}];
@@ -201,9 +244,11 @@ export async function linkedProgression(input:Input,question?:{mode:'offer'|'lis
     const {collectV1Sources}=await import('../queries/getMyCommonSocialHistory.js');
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
     try{
-      const sources=await collectV1Sources({...input,linkedPreview:true},controller,Date.now(),()=>controller.signal.throwIfAborted());
+      const started=Date.now();
+      const sources=await collectV1Sources({...input,linkedPreview:true},controller,started,()=>controller.signal.throwIfAborted());
       const {current,policy,qualified,pendingSources}=sources;
       if(pendingSources.length)throw unavailable();
+      const join=await prepareBilateral(input,controller,started,()=>controller.signal.throwIfAborted());
       const recording=qualified(input.actor.playerId);
       let replay:Awaited<ReturnType<typeof collectLinkedReplay>>|undefined;
       let facts:QualifiedEventEvidence[]=[];
@@ -213,6 +258,7 @@ export async function linkedProgression(input:Input,question?:{mode:'offer'|'lis
           reckoningEnabled:input.env.AOF_RECKONING_V1==='enabled'});
         replay=await collectLinkedReplay(input,tx,current,policy.revision,sources.bound);
         await policy.revalidate(tx);
+        await join(tx,replay,()=>projectSocialEventProgression(input.actor.playerId,current,facts,true,recording,replay)[0].history);
         if(question){
           const groups=projectSocialEventProgression(input.actor.playerId,current,facts,true,recording,replay);
           if(groups.some(g=>g.missingBattles.length||g.history.projections.some(p=>p.status==='PENDING')))throw unavailable();

@@ -18,6 +18,7 @@ export interface AdmittedEffect {
 /** Server-derived Event deed. Never a source of independent actor conduct. */
 export interface HistoricalEventContribution {
   battleId: string; gameId: string; eventId: string; sourceAuthority: string;
+  contestRole?:'ISSUER'|'ACCEPTOR'|'ELIMINATOR'|'SERVICE';
   actorPlayerId: string; targetPlayerId: string; evidenceRevision: string;
   ruleId: string; significanceBandId: string;
   /** Common incident key only where the server independently verifies overlap. */
@@ -63,7 +64,7 @@ export interface StrictTreacheryInput {
   victimPlayerId: string; responsiblePlayerId: string;
   battleId: string; gameId: string; eventId: string; sourceAuthority: string;
   qualifiedByStrictResolver: boolean; victimJudgment: 'BETRAYED' | 'FAIR_GAME' | 'PENDING';
-  strictProofRef: Ref; bindingVictimJudgmentRef: Ref;
+  strictProofRef: Ref; bindingVictimJudgmentRef: Ref | null;
   strictGates: Record<'effectiveMutualAlliance' | 'unilateralRupture' |
     'orderedHostility' | 'kingLoss' | 'responsibility' |
     'associatedIncident' | 'eligibleModeAndIdentity', boolean>;
@@ -79,6 +80,7 @@ export interface HistoricalProjection {
   subject: Subject; stage: number; peak: number; upBank: number; downBank: number;
   currentStage: number | null; lastVerifiedHistoricalStage: number | null;
   status: 'VERIFIED' | 'PENDING'; pendingReasons: string[];
+  dormant?:boolean;
   careerUnits?: number | null;
   transitions: Array<{kind: 'UP' | 'DOWN' | 'EXCEPTIONAL_UP'; stage: number; at: number[]}>;
   reciprocityEvents: number | null;
@@ -101,11 +103,27 @@ export interface LinkedHistory {
     raids?:number;directed?:number}>;
   answers?:Array<{id:string;respondent:string;status:'CURRENT'|'INVALID';judgmentRef:string;choice:string;position:number[]}>;
   issued?:Array<{id:string;code:string;respondent:string;counterpart:string;eventId:string;eventNumber:number}>;
+  openers?:Array<{kind:'SERIOUS_ATTACK'|'ACCEPTED_ELIMINATION';battleId:string;gameId:string;eventId:string;
+    actor:string;victim:string;revision:string;startedAtMs?:number;endedAtMs?:number}>;
+  contestVersion?:'PLAYED_CONTEST_1';
+  duels?:Array<{battleId:string;eventId:string;issuer:string;opponent:string;revision:string}>;
+  reconciliation?:boolean;
+  ruptures?:Array<{proofRevision:string;status:'SOURCE_ADMITTED';battleId:string;gameId:string;sourceAuthority:string;
+    claimRevision:string;incidentId:string;victim:string;actor:string;effectiveAlliance:boolean;
+    unilateralBreak:boolean;hostileAftermath:boolean}>;
+  turningPoints?:Array<Pick<AdmittedEffect,'battleId'|'gameId'|'eventId'|'sourceAuthority'>&{
+    historicalPosition:Position;kind:'NON_CONTACT'|'AGAINST_THE_ODDS'|'TRIAL';a:string;b:string;
+    result:string;proofRevision:string;status:'SOURCE_ADMITTED';track:string;[field:string]:unknown}>;
+  pairOwner?:string;
+  peerTimes?:Record<string,number[]>;
+  decisions?:Record<string,{basis:string;peerChoice?:string}>;
   escalations?:Array<{battleId:string;gameId:string;eventId:string;sourceAuthority:string;historicalPosition:Position;
-    revision:string;status:'QUALIFIED';kind:string;a:string;b:string;winner?:string;incidentId?:string}>;
+    revision:string;status:'QUALIFIED';kind:string;a:string;b:string;winner?:string;incidentId?:string;peerAt?:number[]}>;
 }
 export interface HistoricalResult {
-  questions?:Array<{id:string;code:string;respondent:string;counterpart:string;after:number[];track:string|null;choices:string[];status:'PENDING'|'ANSWERED'}>;
+  pairCandidates?:Array<{id:string;prefix:string;owner:string;peer:string;ready:boolean;track:string;at:number[];
+    eventId:string;battleId:string;revision:string;requiresAnswer:boolean;when?:number}>;
+  questions?:Array<{id:string;code:string;respondent:string;counterpart:string;after:number[];anchor?:number[];track:string|null;choices:string[];status:'PENDING'|'ANSWERED'}>;
   version: typeof VERSION; sharedContract: 'AOF_SOCIAL_V1_SHARED_1';
   inputDigest: string; projectionRevision: string; policy: PolicyRef;
   publicationAllowed: boolean; officialWrites: false;

@@ -5,7 +5,8 @@ import {qualifiedHostedSkillMoment,readHostedSkillPolicy} from '../engines/chron
 import {bindingDigest as digest} from '../engines/nativeRecordingIntegration.js';
 import {declarations,readEvidence} from '../services/evidenceReader.js';
 import {invitationSlotId} from '../domain/socialV1.js';
-import {qualifyThreeBattleLosses,verifiedOccurrence,occasionId} from './battleOccurrence.js';
+import {FORMAL_DUEL_VERSION} from '../domain/formalDuel.js';
+import {contractNamesBattle,standaloneBattle,qualifyThreeBattleLosses,verifiedOccurrence,occasionId} from './battleOccurrence.js';
 import {deriveScopedOccurrenceOrders} from './socialScheduleOrder.js';
 import {projectSharedSocialSourceEvidence} from './socialEvidenceV1.js';
 import {readQuestionRecords} from './linkedQuestions.js';
@@ -100,6 +101,21 @@ export async function currentCouncilStatements(db:Firestore,tx:Transaction,polic
  return statements;
 }
 
+// Occurrence history checks contract identity only. Contest credit needs
+// the current verified settlement as well. Never use a dispute, voided
+// outcome, earlier revision or uncharged reservation as proof of play.
+export function settledDuel(battleId:string,m:Bag,c:Bag|undefined){
+ const result=m.canonicalResult;
+ if(!c||!contractNamesBattle(battleId,m,c)||c.version!==FORMAL_DUEL_VERSION||c.kind!=='FORMAL_DUEL'||
+   c.status!=='RESOLVED'||c.reservation!=='SPENT'||c.feeReview||!c.activatedQualification||
+   m.status!=='COMPLETED'||m.activeResultDisputeId||m.replacementMatchId||m.format!=='ONE_V_ONE'||
+   !Array.isArray(result?.winningPlayerIds)||result.winningPlayerIds.length!==1||
+   ![c.issuerPlayerId,c.opponentPlayerId].includes(result.winningPlayerIds[0])||
+   c.outcome?.resultRevision!==(result.revision??1)||!same(c.outcome.winningPlayerIds,result.winningPlayerIds))return null;
+ return {battleId,eventId:m.warRoomContractId,issuer:c.issuerPlayerId,opponent:c.opponentPlayerId,
+   revision:digest([FORMAL_DUEL_VERSION,m.warRoomContractId,c.revision,c.outcome,c.activatedQualification])};
+}
+
 /** Called inside the same transaction that checks the full owner roster, every
  * READY Game, current results, schedules and the social policy. No DTO input. */
 export async function collectLinkedReplay(input:Input,tx:Transaction,current:Current,socialRevision:string,
@@ -128,7 +144,9 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
   for(const order of orders)if(order.battleId===b.battleId&&order.order)
     order.order={...order.order,key:'linked-'+prefix};
  }
- const result:LinkedHistory={version:'LINKED_HISTORY_1',complete:true,battles:[],statements:[],issued:[],answers:[],findings:[],escalations:[],skillReflections:[]};
+ const result:LinkedHistory={version:'LINKED_HISTORY_1',complete:true,pairOwner:owner,reconciliation:policy.reconciliation===true,battles:[],statements:[],issued:[],answers:[],findings:[],escalations:[],skillReflections:[]};
+ if(policy.contestVersion)result.contestVersion=policy.contestVersion;
+ const reviewedLosses:Bag[]=[];
  const occasions=[...new Set(ordered.map(b=>occasionId(b.match)))];
  const audiences=new Map<string,Bag|null>();
  let expiresMs=policy.expiresMs;
@@ -153,13 +171,31 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
    // An Event without a Council still contributes all its independent recorded deeds.
    if(!m.canonicalResult)throw unavailable();
    const conclusion=event.finalisedAt?.toMillis?.();
-   const battle={battleId,eventId,seasonId,humans,officialMain:true,settled:event.status==='COMPLETED',
+   const emperor=m.scoringSnapshot?.rules?.emperorPlayerId;
+   const battle={...(humans.includes(emperor)?{emperor}:{}),battleId,eventId,seasonId,humans,officialMain:true,settled:event.status==='COMPLETED',
     result:digest(m.canonicalResult),end:authority?.endMs??conclusion??times[index].endMs,
     ...(Number.isSafeInteger(conclusion)?{conclusion}:{})};
    result.battles.push(battle);
+   const code=emperor===owner?'Q07':'Q04';
+   if((emperor===null||id(emperor))&&
+      (m.eventEconomyTerms?.agreement?.emperorPlayerId===undefined||m.eventEconomyTerms.agreement.emperorPlayerId===emperor)&&
+      policy.strictProofs?.length&&policy.questionCodes.includes(code)&&battle.settled&&
+      m.scoringSnapshot?.rules?.diplomacyEnabled===true&&['FFA','FFA_DIPLOMACY'].includes(m.format)&&
+      m.seriesRule?.maxGames===1&&current.battles.find(x=>x.battleId===battleId)?.sources[0]?.statistics.strictMeasurements){
+    const refs=await tx.get(db.doc('matches/'+battleId).collection('chronicleRareReviewedMoments').limit(65));
+    if(refs.size>=65)throw unavailable();
+    const matching=refs.docs.map(doc=>doc.data()).filter(row=>row.version==='EX1_KING_LOSS_1'&&
+      row.battleId===battleId&&row.victim===owner&&policy.strictProofs!.includes(digest(row)));
+    if(matching.length===1)reviewedLosses.push(matching[0]);
+   }
    if(authority){
     result.statements.push(...await currentCouncilStatements(db,tx,policy,owner,authority,battle,deeds,times,index+1));
    }
+  }
+  if(result.contestVersion&&standaloneBattle(m)){
+   const contract=(await declarations.duel.read(db.doc(declarations.duel.path(eventId)),tx)).payload;
+   const played=settledDuel(battleId,m,contract);
+   if(played)(result.duels??=[]).push(played);
   }
   if(m.format!=='ONE_V_ONE'||humans.length!==2)continue;
   // Both directions of the same official 1v1 are present in the owner's
@@ -233,5 +269,5 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
   return index<0?null:voicePosition(times,at,index+1);
  });
  if(Date.now()>=expiresMs)throw unavailable();
- return {linkedHistory:result,orders,expiresMs,anchors,slots,policy};
+ return {linkedHistory:result,reviewedLosses,times,orders,expiresMs,anchors,slots,policy};
 }

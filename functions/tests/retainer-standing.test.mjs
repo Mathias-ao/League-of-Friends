@@ -73,3 +73,10 @@ test('over the complete career limit, no missing Relationship or Reputation beco
  await assert.rejects(readMyRetainerStanding(input([open],[],{
   history:async()=>{throw new HttpsError('permission-denied','revoked');}}).value),{code:'permission-denied'});
 });
+
+test('separate post-opening permission allows only the owner direction of Hostility',()=>{
+ const rows=['OUTGOING','INCOMING'].map(direction=>row('HOSTILITY',{direction,otherPlayerId:'someone',dormant:true}));
+ assert.equal(projectRetainerStanding(view(rows),false,true).relationships,null);
+ assert.deepEqual(projectRetainerStanding(view(rows),true,true).relationships,[
+  {track:'HOSTILITY',direction:'OUTGOING',otherPlayerId:'someone',state:'ESTABLISHED',stage:2,dormant:true}]);
+});

@@ -1,3 +1,5 @@
+import {grievanceOpeners} from '../integration/relationshipEvidence.js';
+import {readQualifiedEventEvidence} from '../integration/eventEvidence.js';
 import {roster,councilAudience} from './councilAudience.js';
 import {sharedDeed,linkedPath,linkedEnabled,previewPolicy,disclosureExtension} from '../integration/linkedHistoryPolicy.js';
 import {Timestamp} from 'firebase-admin/firestore';
@@ -133,6 +135,8 @@ async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.Proc
  if(write&&ext&&!active)tx.set(existing.ref,ext);
  if(!active)return base;
  return {...base,incomingH1:base.incomingH1===true||ext.incomingH1,
+   seriousAttacks:policy.seriousAttacks===true&&ext.incomingH1&&ext.incidentContext,
+   acceptedEliminations:policy.acceptedEliminations===true&&ext.incomingH1&&ext.incidentContext,
    incidentContext:base.incidentContext===true||ext.incidentContext,
    expiresAt:Timestamp.fromMillis(Math.min(policy.expiresMs,base.expiresAt.toMillis()))};
 }
@@ -161,8 +165,29 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
     sources.current.progressionExcludedBattles.length>0||!sources.bound.length);
   const options=opportunities(eventId,owner,battles,sources?incoming(owner,sources,speech&&grant?.incomingH1===true):[],speech,speech&&linkedEnabled(env));
   if(speech){
+   const additional=[];
+   if(sources&&!pending&&linkedEnabled(env)&&(grant?.seriousAttacks||grant?.acceptedEliminations)){
+    const facts=grant.acceptedEliminations?await readQualifiedEventEvidence(tx,
+      await Promise.all(battles.map(b=>tx.get(db.doc('matches/'+b.id)))),owner,
+      {occurrenceEnabled:true,reckoningEnabled:env.AOF_RECKONING_V1==='enabled'}):[];
+    for(const row of grievanceOpeners(sources.current,facts,grant)){
+     const {battleId,gameId,actor:recipient,kind,revision:opener}=row;
+     if(row.eventId!==eventId||row.victim!==owner)continue;
+     const game=sources.current.battles.find(b=>b.battleId===battleId)?.sources.find(g=>g.source.gameId===gameId);
+     if(!game)continue;
+     const incident={battleId,gameId,kind,opener};
+     const context=row.startedAtMs===undefined?undefined:
+      {game:game.game.gameNumber,second:Math.floor(row.startedAtMs/1000)};
+     for(const name of speechActions.HOSTILITY){
+      // An admitted H1 already carries the recorded episode and its grade.
+      if(options.some(o=>o.recipient===recipient&&o.name===name&&o.incident?.battleId===battleId&&o.incident.gameId===gameId&&
+         (!context||!o.context||o.context.second>=context.second&&o.context.second<=Math.floor(row.endedAtMs!/1000))))continue;
+      additional.push({recipient,name,incident,context,revision:bindingDigest(incident)});
+     }
+    }
+   }
    if(needsEvidence&&seal&&!sources)throw invalid();
-   return proceedings(tx,eventId,owner,actor.authUid,isolatedStagingProject(env)!,battles,options,seal,
+   return proceedings(tx,eventId,owner,actor.authUid,isolatedStagingProject(env)!,battles,[...options,...additional],seal,
     grant?.expiresAt.toMillis(),pending,now,!!sources,grant?.incidentContext===true);
   }
   // Withhold both identity and validity of a conditional seal while the veil is closed.
@@ -189,7 +214,7 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
  const timer=setTimeout(()=>controller.abort(),90000);
  const check=()=>{if(controller.signal.aborted)throw invalid();};
  try{
-  const sources=await collect({actor,db,env,request:{},
+  const sources=await collect({actor,db,env,linkedPreview:speech&&linkedEnabled(env),request:{},
    bucket:getStorage().bucket(env.REPLAY_BUCKET||EU_STAGING_PROJECT+'.appspot.com')},controller,Date.now(),check,first.collect);
   check();
   let result,expiresAt=0;

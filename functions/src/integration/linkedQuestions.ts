@@ -71,10 +71,11 @@ export async function interact(db:Firestore,tx:Transaction,actor:Actor,frame:Fra
  const candidates=questions.flatMap(q=>{
   if(q.code==='Q08'&&!opened)return [];
   if(q.respondent!==owner||!policy.questionCodes.includes(q.code)||q.counterpart===owner)return [];
-  const anchor=anchors[q.after[0]-1];
+  const position=q.anchor??q.after;
+  const anchor=anchors[position[0]-1];
   if(!anchor)return [];
   const {battleId,eventId,eventNumber,sourceRevision,games}=anchor;
-  const gameId=q.after[1]===1?games[q.after[2]-1]:null;
+  const gameId=position[1]===1?games[position[2]-1]:null;
   if(gameId===undefined)return [];
   const base={version,id:q.id,code:q.code,choices:q.choices,track:q.track,account:account(actor),
    policyRevision:policy.revision,respondent:owner,counterpart:q.counterpart,battleId,eventId,eventNumber,sourceRevision,gameId};
@@ -88,7 +89,8 @@ export async function interact(db:Firestore,tx:Transaction,actor:Actor,frame:Fra
   const used=(await tx.get(marker)).data()?.occasions??{};
   const selected=candidates.filter(({prior,q,slot})=>!prior&&q.status==='PENDING'&&
     (!reflection(q.code)||!used[slot.eventId]?.length))
-   .sort((a,b)=>Number(reflection(a.q.code))-Number(reflection(b.q.code))||
+   .sort((a,b)=>Number(['Q04','Q07'].includes(b.q.code))-Number(['Q04','Q07'].includes(a.q.code))||
+    Number(reflection(a.q.code))-Number(reflection(b.q.code))||
     a.q.after[0]-b.q.after[0]||a.q.id.localeCompare(b.q.id))[0];
   if(!selected)return null;
   const {slot}=selected;
