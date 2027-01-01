@@ -284,7 +284,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
  }
  // Rebuild every gate from its qualifying prefix. Future or corrected testimony
  // cannot unlock an earlier question with a different evidence commitment.
- const prefixes=new Map(),banks=new Map(),pending=new Map();
+ const contests=new Map(),prefixes=new Map(),banks=new Map(),pending=new Map();
  // Keep the unspent units in historical order. Earlier stages and cooling
  // consume the oldest entries, so their independent deeds cannot fund IV again.
  credits.spend=(s,cost)=>{
@@ -308,7 +308,11 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
    const helper=prior(s),recipient=prior(opposite(s));
    if(helper||recipient)help.next.set(e.group,{helper,recipient});
   }
-  if(s.system!=='RELATIONSHIP'||e.kind==='ESCALATION'||e.kind==='MOVE'&&!e.allocated)return;
+  if(s.system!=='RELATIONSHIP'||e.kind==='ESCALATION'||e.kind==='MOVE'&&!e.allocated&&!e.played)return;
+  if(e.played){
+   const events=contests.get(key(s))??new Set();
+   events.add(e.row.eventId);contests.set(key(s),events);
+  }
   const k=key(s);
   prefixes.set(k,hash([prefixes.get(k),e.kind,e.at,e.claim?.claimId,e.claim?.claimRevision,e.row.sourceAuthority,
    e.row.incidentRevision,e.speech?.revision,e.allocated,e.reflection?.judgmentRef]));
@@ -340,7 +344,12 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   if(s.stage!==2)return false;
   const {track,fromPlayerId,toPlayerId}=s.subject,k=key(s.subject),reverse=key(opposite(s.subject));
   const n=t.reciprocity[3];
-  const mutual=(credits.get(k)?.size??0)>=n&&(credits.get(reverse)?.size??0)>=n;
+  const creditCount=dir=>{
+   const deeds=credits.get(dir)??new Set();
+   const extra=[...contests.get(dir)??[]].some(id=>!deeds.has(id));
+   return deeds.size+Number(extra);
+  };
+  const mutual=creditCount(k)>=n&&creditCount(reverse)>=n;
   if(!mutual&&!(track==='HOSTILITY'&&anchors.get(k)?.size>=4))return false;
   const basis=[k,prefixes.get(k),prefixes.get(reverse)];
   if(pending.has(k))return false;

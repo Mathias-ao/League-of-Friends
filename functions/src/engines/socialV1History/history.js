@@ -186,12 +186,18 @@ function replay({linkedHistory,councilTrial,chapters=[],effects=[],actorWitnesse
   const at=position(ch,{order:'ORDERED',leagueOrderKey:ch.order?.key,
    recordingAtMs:Number.MAX_SAFE_INTEGER,operationOrdinal:0});
   if(!at){pend(subject,'ORDER_UNAVAILABLE',unknownAt(ch));continue;}
-  const move={kind:'MOVE',claim:{claimId:'event-'+hash(row),effect:rule.effect},row,ch,at,subject,
-   units:rule.bands[row.significanceBandId],own:false,
+  // Design 10 §9.4 is a separately pinned private interpretation of
+  // completed choices. Leave the existing approved calibration untouched.
+  const role=linkedHistory?.contestVersion==='PLAYED_CONTEST_1'?row.contestRole:null;
+  const played=row.ruleId==='R1'&&['ISSUER','ACCEPTOR'].includes(role);
+  const contest=played||role==='ELIMINATOR'&&row.ruleId==='R3'||role==='SERVICE'&&row.ruleId==='B3';
+  const units=contest?(role==='ISSUER'&&row.significanceBandId==='1'?2:1):rule.bands[row.significanceBandId];
+  const move={kind:'MOVE',claim:{claimId:'event-'+hash(row),effect:rule.effect,...(contest?{ruleId:row.ruleId}:{})},row,ch,at,subject,
+   units,played,own:false,
    group:encode([row.battleId,row.contributionKey,key(subject),rule.effect]),
-   contest:rule.voluntaryContest?encode([row.eventId,row.actorPlayerId,row.targetPlayerId]):null};
-  const k=encode([row.battleId,key(subject)]),past=eventByBattle.get(k);
-  if(!past||move.units>past.units)eventByBattle.set(k,move);
+   contest:contest?encode([row.eventId,key(subject)]):rule.voluntaryContest?encode([row.eventId,row.actorPlayerId,row.targetPlayerId]):null};
+  const k=contest?move.contest:encode([row.battleId,key(subject)]),past=eventByBattle.get(k);
+  if(!past||move.units>past.units||contest&&move.units===past.units&&cmp(at,past.at)<0)eventByBattle.set(k,move);
  }
  claims.push(...eventByBattle.values());
  if(councilTrial)admitSpeech(councilTrial,claims,hash,key,encode,pend,audit);
@@ -255,7 +261,7 @@ function replay({linkedHistory,councilTrial,chapters=[],effects=[],actorWitnesse
  e.budgetKey=k;e.allocated=repeated?0:Math.max(0,Math.min(e.units,budget[e.claim.effect]-used,eventCap-inEvent));
  if(limit)e.allocated=limit(e,e.allocated);
  if(contextual)audit.push({claimId:e.claim.claimId,reason:voices?'LINKED_ALLOCATION':'TRIAL_ALLOCATION',track:e.subject.track,
-  ...(voices?{subject:e.subject,source:e.sourceId,adjustment:!!e.adjustment}:{}),origin:e.reflection?'CHRONICLE':e.speech?'SPEECH':'INDEPENDENT',at:e.at,total:e.total??e.units,units:e.units,allocated:e.allocated});
+  ...(voices?{subject:e.subject,source:e.sourceId,adjustment:!!e.adjustment}:{}),origin:e.reflection?'CHRONICLE':e.speech?'SPEECH':voices&&e.row.contestRole?'CONTEST':'INDEPENDENT',at:e.at,total:e.total??e.units,units:e.units,allocated:e.allocated});
  spent.set(k,used+e.allocated);eventSpent.set(eventKey,inEvent+e.allocated);}
 // Own-episode movement and reciprocity are atomic, not an invented tie.
  // Otherwise, kind/lexical sorting never resolves consequential same-instant order.
@@ -306,6 +312,14 @@ function replay({linkedHistory,councilTrial,chapters=[],effects=[],actorWitnesse
  for(const dir of [k,reverse(e.subject)]){const other=states.get(dir);if(other&&!blocked(other.subject,e.at))cross(other,cfg.stages.RELATIONSHIP[other.subject.track],credits,e.at,ack,approved);}
  }else if(e.kind==='MOVE'){
  if(e.allocated)movement(s,e.allocated,e.claim.effect,t,credits,e.at,ack,approved);
+ if(e.played){
+  // The chosen contest may complete the final missing Event in
+  // either direction even when the drama budget is already exhausted.
+  for(const dir of [key(e.subject),reverse(e.subject)]){
+   const other=states.get(dir);
+   if(other&&!blocked(other.subject,e.at))cross(other,t,credits,e.at,ack,approved);
+  }
+ }
  if(s.dormant&&!s.stage)s.dormant=false;
  if(contextual&&e.claim.effect==='WEAKEN'&&s.stage<3){
   const other=credits.opposing(e.subject);

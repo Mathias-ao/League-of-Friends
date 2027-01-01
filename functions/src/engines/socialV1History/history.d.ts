@@ -18,6 +18,7 @@ export interface AdmittedEffect {
 /** Server-derived Event deed. Never a source of independent actor conduct. */
 export interface HistoricalEventContribution {
   battleId: string; gameId: string; eventId: string; sourceAuthority: string;
+  contestRole?:'ISSUER'|'ACCEPTOR'|'ELIMINATOR'|'SERVICE';
   actorPlayerId: string; targetPlayerId: string; evidenceRevision: string;
   ruleId: string; significanceBandId: string;
   /** Common incident key only where the server independently verifies overlap. */
@@ -104,6 +105,8 @@ export interface LinkedHistory {
   issued?:Array<{id:string;code:string;respondent:string;counterpart:string;eventId:string;eventNumber:number}>;
   openers?:Array<{kind:'SERIOUS_ATTACK'|'ACCEPTED_ELIMINATION';battleId:string;gameId:string;eventId:string;
     actor:string;victim:string;revision:string;startedAtMs?:number;endedAtMs?:number}>;
+  contestVersion?:'PLAYED_CONTEST_1';
+  duels?:Array<{battleId:string;eventId:string;issuer:string;opponent:string;revision:string}>;
   reconciliation?:boolean;
   ruptures?:Array<{proofRevision:string;status:'SOURCE_ADMITTED';battleId:string;gameId:string;sourceAuthority:string;
     claimRevision:string;incidentId:string;victim:string;actor:string;effectiveAlliance:boolean;

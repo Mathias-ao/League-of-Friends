@@ -697,3 +697,53 @@ test('repeated distinct strict judgments can reach V and four units of later H3 
  assert.equal(stage(f.run(),'HOSTILITY').stage,4);
  assert.equal(stage(f.run(),'HOSTILITY').peak,5);
 });
+
+import {settledDuel} from '../lib/integration/linkedHistory.js';
+test('only a currently settled charged Duel can enter private contest history',()=>{
+ const m={status:'COMPLETED',warRoomContractId:'duel',eventId:null,format:'ONE_V_ONE',
+  participants:[{playerId:'a'},{playerId:'b'}],canonicalResult:{revision:2,winningPlayerIds:['b']}};
+ const c={kind:'FORMAL_DUEL',version:'AOF_FORMAL_DUEL_V1',matchId:'m',revision:4,status:'RESOLVED',
+  reservation:'SPENT',issuerPlayerId:'a',opponentPlayerId:'b',activatedQualification:{revision:1},
+  outcome:{resultRevision:2,winningPlayerIds:['b']}};
+ assert.equal(settledDuel('m',m,c).issuer,'a');
+ for(const change of [{status:'ARRANGED'},{status:'INVALIDATED'},{feeReview:'SHORTFALL'},{matchId:'other'},
+  {outcome:{resultRevision:1,winningPlayerIds:['b']}},{activatedQualification:null},{reservation:'HELD'}])
+  assert.equal(settledDuel('m',m,{...c,...change}),null);
+});
+test('private contest weights count a choice separately from genuine play, with only one qualifying extra Event',()=>{
+ const f=fixture();f.linkedHistory.contestVersion='PLAYED_CONTEST_1';
+ const rows=f.data.eventContributions=[];
+ const challenge=(n,a)=>{
+  const {ch}=f.episode(n,'B1',a);
+  rows.push({...ch,actorPlayerId:a,targetPlayerId:a==='a'?'b':'a',ruleId:'R1',significanceBandId:'0.5',
+   contestRole:'ACCEPTOR',contributionKey:'played'+n+a,evidenceRevision:hash(['challenge',n,a])});
+ };
+ for(const a of ['a','b']){
+  f.episode(1,'R2',a,3);f.episode(2,'R2',a,3);
+  challenge(2,a);
+ }
+ const before=f.run();
+ assert.equal(before.questions.some(q=>q.code==='Q11'),false);
+ for(const a of ['a','b'])challenge(3,a);
+ const withChoice=f.run();
+ assert.equal(withChoice.questions.filter(q=>q.code==='Q11').length,2);
+ assert.equal(stage(withChoice,'RIVALRY').reciprocityEvents,2);
+ f.data.effects=f.data.effects.filter(e=>e.claim.ruleId!=='R2'||e.battleId==='b1');
+ for(const n of [4,5,6,7])for(const a of ['a','b'])challenge(n,a);
+ assert.equal(f.run().questions.some(q=>q.code==='Q11'&&q.track==='RIVALRY'),false);
+});
+
+test('both recorded competition and the verified Round Table choice survive with the pinned contest version only',()=>{
+ const rows=[bound(1)],current=world(rows,{official:true}),recording=bind(rows);
+ const event={battleId:'b1',eventId:'e1',sourceRevision:hash(['accepted']),repeatedChallenge:false};
+ const deeds=[{...event,kind:'CHALLENGE_INITIATIVE',significance:1,actorPlayerId:'p1',targetPlayerId:'p2'},
+  {...event,kind:'VOLUNTARY_ACCEPTANCE',significance:.5,actorPlayerId:'p2',targetPlayerId:'p1'}];
+ const linkedHistory={version:'LINKED_HISTORY_1',complete:true,statements:[],battles:[]};
+ const run=()=>projectSocialEventProgression('p1',current,deeds,true,recording,{linkedHistory,orders:[{battleId:'b1',gameId:'g1',order:{event:1,battle:1,game:1,key:'k'}}]})[0];
+ assert.ok(run().withheldRecording.some(w=>w.reason==='EVENT_OVERLAP_UNRESOLVED'));
+ linkedHistory.contestVersion='PLAYED_CONTEST_1';
+ const out=run();
+ assert.equal(total(out.history,'RIVALRY','p1'),3);
+ assert.equal(total(out.history,'RIVALRY','p2'),1);
+ assert.equal(stage(out.history,'RIVALRY','p1').reciprocityEvents,1);
+});

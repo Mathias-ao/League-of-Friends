@@ -47,7 +47,14 @@ export function projectSocialEventProgression(owner:string,
     entries.push(deed);
     histories.set(key,entries);
   }
-  for(const deed of deeds){
+  const contests=privateReplay?.linkedHistory.contestVersion==='PLAYED_CONTEST_1';
+  const played=[...deeds];
+  if(contests)for(const d of privateReplay?.linkedHistory.duels??[]){
+   for(const issue of [true,false])played.push({kind:issue?'CHALLENGE_INITIATIVE':'VOLUNTARY_ACCEPTANCE',
+     actorPlayerId:issue?d.issuer:d.opponent,targetPlayerId:issue?d.opponent:d.issuer,
+     battleId:d.battleId,eventId:d.eventId,sourceRevision:d.revision,significance:0.5,repeatedChallenge:false});
+  }
+  for(const deed of played){
     if(deed.actorPlayerId!==owner&&deed.targetPlayerId!==owner)continue;
     if(deed.kind==='MERCENARY_ASSISTANCE'){add('B3',deed);add('CH2',deed);}
     else if(deed.kind==='RECKONING_ELIMINATION')add('R1',deed);
@@ -91,7 +98,13 @@ export function projectSocialEventProgression(owner:string,
       const chapter=known.get(row.battleId);
       if(!chapter||chapter.eventId!==row.eventId)return [];
       const ruleId=family==='R1'&&row.kind==='RECKONING_ELIMINATION'?'R3':family;
-      return [{battleId:row.battleId,eventId:row.eventId,gameId:chapter.gameId,sourceAuthority:chapter.sourceAuthority,
+      // Only a completed bilateral choice earns the contest exception.
+      const counterpart=rows.some(other=>other.battleId===row.battleId&&other.eventId===row.eventId&&
+        other.actorPlayerId===row.targetPlayerId&&other.targetPlayerId===row.actorPlayerId&&
+        other.kind===(row.kind==='CHALLENGE_INITIATIVE'?'VOLUNTARY_ACCEPTANCE':'CHALLENGE_INITIATIVE'));
+      const role=ruleId==='R3'?'ELIMINATOR':ruleId==='B3'?'SERVICE':ruleId==='R1'&&counterpart?
+        row.kind==='CHALLENGE_INITIATIVE'?'ISSUER':'ACCEPTOR':undefined;
+      return [{...(contests&&role?{contestRole:role}:{}),battleId:row.battleId,eventId:row.eventId,gameId:chapter.gameId,sourceAuthority:chapter.sourceAuthority,
         actorPlayerId:row.actorPlayerId,targetPlayerId:row.targetPlayerId,evidenceRevision:row.sourceRevision,
         ruleId,significanceBandId:String(ruleId==='G1'?row.gallantry:row.significance),
         contributionKey:JSON.stringify(['EVENT',row.kind,row.actorPlayerId,row.targetPlayerId])}];
@@ -136,7 +149,10 @@ export function projectSocialEventProgression(owner:string,
     const hasEventDeed=(bucket:string)=>{
       const [kind,battleId,a,b]=JSON.parse(bucket) as string[];
       const career=kind==='G1'||kind==='CH2'||kind==='C1';
-      return contributions.some(c=>c.battleId===battleId&&(career?
+      return contributions.some(c=>c.battleId===battleId&&
+        // Choosing to play and competing inside the Game are distinct.
+        // An elimination or service can still overlap the recorded deed.
+        !(kind==='R1'&&['ISSUER','ACCEPTOR'].includes(c.contestRole??''))&&(career?
         c.ruleId===kind&&c.targetPlayerId===a:c.actorPlayerId===a&&c.targetPlayerId===b));
     };
     for(const [bucket,items] of effectBuckets){

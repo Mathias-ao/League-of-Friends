@@ -134,7 +134,15 @@ export function recordedEscalations(current:Pick<Current,'battles'|'occurrenceBa
  const streaks=new Map<string,{winner:string;proof:string[]}>();
  for(const battleId of ids){
   const b=history.battles.find(x=>x.battleId===battleId&&x.officialMain);
-  if(!b)continue;
+  if(!b){
+   // Never silently bridge an intervening Duel, Warmup or unclassified
+   // meeting. This detector only certifies runs of official Main Games.
+   const meeting=current.occurrenceBattles.find(x=>x.battleId===battleId)?.match;
+   if(!Array.isArray(meeting?.participants))streaks.clear();
+   else if(meeting.participants.length===2)
+    streaks.delete(JSON.stringify(meeting.participants.map((p:Bag)=>p.playerId).sort()));
+   continue;
+  }
   const games=current.battles.find(x=>x.battleId===battleId)?.sources??[];
   const match=current.occurrenceBattles.find(x=>x.battleId===battleId)?.match;
   const {eventId}=b;
