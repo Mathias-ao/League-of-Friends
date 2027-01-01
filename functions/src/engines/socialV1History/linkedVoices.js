@@ -391,6 +391,9 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   if(dirs.some(d=>blocked(d,at)))return;
   const ready=d=>states.get(key(d))?.stage===3&&states.get(key(d)).upBank>=cost&&
    (banks.get(key(d))??[]).reduce((n,part)=>n+(part.independent?part.units:0),0)>=cost/2;
+  // For NEMESIS row.a is the challenger. Only that direction can open the pair.
+  const challenge=row.kind==='NEMESIS';
+  const canOpen=d=>(!challenge||d===subject)&&ready(d);
   if(track==='RIVALRY'&&![row.a,row.b].includes(row.winner))return;
   const choices=track==='RIVALRY'?['SUPERIOR','EASY','WORTH','NEITHER']:['YES','NO'];
   const own=dirs.find(d=>d.fromPlayerId===input.pairOwner);
@@ -400,14 +403,14 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
    const id=hash([row.eventId,row.battleId,row.gameId,row.revision,row.kind,row.a,row.b,row.winner]);
    const prefix=hash([id,key(own),prefixes.get(key(own)),row.sourceAuthority,at]);
    const requiresAnswer=row.kind==='IMPORTANT_ASSIST'&&input.pairOwner===row.a;
-   pairCandidates.push({id,prefix,owner:input.pairOwner,peer:own.toPlayerId,track,ready:ready(own),at,
+   pairCandidates.push({id,prefix,owner:input.pairOwner,peer:own.toPlayerId,track,ready:canOpen(own),at,
     battleId:row.battleId,eventId:row.eventId,revision:row.revision,requiresAnswer,...(requiresAnswer?{when:at[3]}:{})});
    const decision=input.decisions?.[id];
    if(!decision)return;
    const answer=ask('Q12',own.fromPlayerId,own.toPlayerId,[id,decision.basis],choices,at,track,[ch.order.event,ch.order.battle,ch.order.game]);
    replies=dirs.map(d=>d===own?answer?.choice:decision.peerChoice);
   }else{
-   if(track==='RIVALRY'?!dirs.some(ready):!dirs.every(ready))return;
+   if(track==='RIVALRY'?!dirs.some(canOpen):!dirs.every(ready))return;
    const basis=[row.battleId,row.gameId,row.sourceAuthority,row.revision,row.kind,row.winner,at,...dirs.map(d=>prefixes.get(key(d)))];
    replies=dirs.map(d=>ask('Q12',d.fromPlayerId,d.toPlayerId,basis,choices,at,track)?.choice);
   }
@@ -418,6 +421,19 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
     if(honour.name==='Honourable Conduct')help.next.set('honour:'+honour.id,true);
    }
   });
+  function settle(d,stage){
+   const s=state(d);
+   const surplus=stage===4&&s.stage===3?Math.max(0,s.upBank-cost):0;
+   transition(s,stage,at);
+   s.upBank=surplus;
+   s.dormant=false;
+   prefixes.set(key(d),hash([prefixes.get(key(d)),row.revision,stage,at]));
+   banks.delete(key(d));
+  }
+  // Acceptance precedes the answers. A subsequent cooling still leaves an IV peak.
+  if(challenge)for(const d of own?[own]:dirs){
+   if(state(d).stage<4)settle(d,4);
+  }
   if(replies.some(a=>!choices.includes(a)))return;
   const loser=row.a===row.winner?1:0,friendly=replies.every(a=>a==='WORTH');
   dirs.forEach((d,i)=>{
@@ -427,17 +443,14 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
     const bond=state({...d,track:'BOND'});
     if(bond.stage<3&&crossing(bond,at))transition(bond,3,at);
    }
-   // Both replies count, but only a ready direction can settle its own bank.
-   if(track==='RIVALRY'&&!ready(d))return;
-   const s=state(d);
    const stage=track==='BOND'?(replies[i]==='YES'?4:3):track==='HOSTILITY'?(replies[i]==='YES'?2:4):
     friendly||replies[loser]==='SUPERIOR'||i!==loser&&replies[i]==='EASY'?3:4;
-   const surplus=stage===4?Math.max(0,s.upBank-cost):0;
-   transition(s,stage,at);
-   s.upBank=surplus;
-   s.dormant=false;
-   prefixes.set(key(d),hash([prefixes.get(key(d)),row.revision,stage,at]));
-   banks.delete(key(d));
+   if(track==='RIVALRY'){
+    // Standing IV can cool without paying again. Lower stages need their own bank.
+    const coolingFromIV=states.get(key(d))?.stage===4&&stage===3;
+    if(!coolingFromIV&&!ready(d))return;
+   }
+   settle(d,stage);
   });
  }
  return {questions,pairCandidates,resolve,limit,observe,crossing,escalations,reckoning,betrayal};
