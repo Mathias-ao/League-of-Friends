@@ -422,10 +422,12 @@ test('seeded Stage IV eligibility counts only unspent independent half units aft
    }
   }
   const {ch,claim}=f.episode(27,'R2','b');
+  assert.equal(stage(f.run(),'RIVALRY').upBank,unspent.length/2,'before acceptance '+trial);
   f.linkedHistory.escalations.push({...ch,historicalPosition:claim.historicalPosition,status:'QUALIFIED',
     kind:'NEMESIS',winner:'b',revision:'challenge',a:'a',b:'b'});
   const out=f.run(),enough=unspent.length>=cost*2,ready=enough&&unspent.filter(Boolean).length>=cost;
-  assert.equal(stage(out,'RIVALRY').upBank,unspent.length/2,'bank trial '+trial);
+  assert.equal(stage(out,'RIVALRY').upBank,unspent.length/2-(ready?cost:0),'after acceptance '+trial);
+  assert.equal(stage(out,'RIVALRY').stage,ready?4:3,'challenger stage '+trial);
   assert.equal(out.questions.filter(q=>q.code==='Q12').length,ready?2:0,'question trial '+trial);
   if(ready)opened++;else if(enough)insufficient++;
  }
@@ -518,6 +520,109 @@ test('Rivalry Q12 cannot spend a bank with less than half independent units',()=
  assert.equal(stage(out,'RIVALRY','b').stage,4);
  assert.deepEqual([peer.stage,peer.peak,peer.upBank],[3,3,10]);
 });
+
+// Replay the same decisions either together or with each account's own Q11/Q12 answers.
+function rivalryReplay(make,joined){
+ const sides=(joined?['a','b']:[undefined]).map(pairOwner=>{
+  const {linkedHistory:h,run}=make();
+  if(pairOwner){
+   h.pairOwner=pairOwner;
+   h.answers=h.answers.filter(a=>a.respondent===pairOwner);
+  }
+  return {frame:{linkedHistory:h},run};
+ });
+ const events=new Set(sides[0].frame.linkedHistory.escalations.map(e=>e.eventId));
+ function replay(){
+  if(joined){
+   for(const side of sides)delete side.frame.linkedHistory.decisions;
+   joinDirections(...sides,events);
+  }
+  const results=sides.map(s=>s.run());
+  return p=>results[joined&&p==='b'?1:0];
+ }
+ function answer(event,choices){
+  const before=replay();
+  for(const [respondent,choice] of Object.entries(choices)){
+   const q=before(respondent).questions.find(q=>q.code==='Q12'&&q.respondent===respondent&&q.after[0]===event);
+   assert.ok(q,'Q12 for '+respondent+' at '+event);
+   const h=sides[joined&&respondent==='b'?1:0].frame.linkedHistory;
+   h.answers=h.answers.filter(a=>a.id!==q.id);
+   h.answers.push({id:q.id,respondent,choice,position:[event,2,0,23,0],judgmentRef:'q12',status:'CURRENT'});
+  }
+  return replay();
+ }
+ return {replay,answer};
+}
+
+for(const joined of [false,true])for(const player of ['a','b']){
+ const peer=player==='a'?'b':'a',mode=joined?'joined':'single';
+ test(mode+' reversal with '+peer+' already at Nemesis IV can cool or keep its bank',()=>{
+  const {answer}=rivalryReplay(()=>{
+   const f=prepared('RIVALRY');
+   Object.assign(f.linkedHistory.escalations[0],{kind:'STREAK_ENDED_CLOSE',winner:player});
+   for(let n=22;n<=30;n++)f.episode(n,'R2',player);
+   const {ch,claim}=f.episode(31,'R2',player);
+   f.linkedHistory.escalations.push({...ch,historicalPosition:claim.historicalPosition,status:'QUALIFIED',
+    kind:'STREAK_ENDED_CLOSE',revision:'second',a:'a',b:'b',winner:player});
+   return f;
+  },joined);
+  const first=answer(21,{[player]:'EASY',[peer]:'NEITHER'});
+  const standing=stage(first(peer),'RIVALRY',peer);
+  assert.equal(standing.stage,4);
+  assert.ok(standing.upBank>0);
+  assert.equal(stage(first(player),'RIVALRY',player).stage,3);
+  const held=answer(31,{[player]:'NEITHER',[peer]:'NEITHER'});
+  assert.deepEqual(stage(held(peer),'RIVALRY',peer),standing);
+  assert.equal(stage(held(player),'RIVALRY',player).stage,4);
+  for(const [winner,loser] of [['WORTH','WORTH'],['NEITHER','SUPERIOR']]){
+   const out=answer(31,{[player]:winner,[peer]:loser});
+   for(const p of [player,peer]){
+    const r=stage(out(p),'RIVALRY',p);
+    assert.deepEqual([r.stage,r.upBank],[3,0]);
+    if(p===peer)assert.equal(r.peak,4);
+    if(winner==='WORTH')assert.equal(stage(out(p),'BOND',p).stage,3);
+   }
+  }
+ });
+
+ test(mode+' Nemesis Challenge requires challenger '+player+' to hold the units',()=>{
+  const {replay}=rivalryReplay(()=>{
+   const f=asymmetricRivalry(peer);
+   Object.assign(f.linkedHistory.escalations[0],{kind:'NEMESIS',a:player,b:peer});
+   return f;
+  },joined);
+  const out=replay();
+  for(const p of [player,peer]){
+   assert.equal(out(p).questions.some(q=>q.code==='Q12'),false);
+   assert.equal(stage(out(p),'RIVALRY',p).stage,3);
+  }
+ });
+
+ for(const winner of [player,peer])test(mode+' Nemesis Challenge by '+player+' won by '+winner,()=>{
+  const loser=winner===player?peer:player;
+  const {replay,answer}=rivalryReplay(()=>{
+   const f=asymmetricRivalry(player);
+   // Exercise an opponent at III with nine units and one still below III.
+   if(winner===peer)f.linkedHistory.answers=f.linkedHistory.answers.filter(a=>a.respondent===player);
+   Object.assign(f.linkedHistory.escalations[0],{kind:'NEMESIS',a:player,b:peer,winner});
+   return f;
+  },joined);
+  const accepted=replay();
+  for(const p of [player,peer])assert.equal(stage(accepted(p),'RIVALRY',p).stage,4);
+  const pending=answer(17,{[loser]:'SUPERIOR'});
+  for(const p of [player,peer])assert.equal(stage(pending(p),'RIVALRY',p).stage,4);
+  for(const [win,lose,winnerStage,loserStage] of [
+   ['NEITHER','NEITHER',4,4],['NEITHER','SUPERIOR',3,3],['EASY','NEITHER',3,4],['WORTH','WORTH',3,3]
+  ]){
+   const out=answer(17,{[winner]:win,[loser]:lose});
+   for(const [p,expected] of [[winner,winnerStage],[loser,loserStage]]){
+    const r=stage(out(p),'RIVALRY',p);
+    assert.deepEqual([r.stage,r.peak],[expected,4]);
+    if(win==='WORTH')assert.equal(stage(out(p),'BOND',p).stage,3);
+   }
+  }
+ });
+}
 
 test('bilateral Q12 joins independently qualified prefixes and invalidates a stale peer answer',async()=>{
  memoryFirestore();
