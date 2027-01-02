@@ -242,7 +242,7 @@ Refusals stay private: the teller learns only that the sentence was not approved
 |---|---|---|---|
 | **Honourable Conduct** | Shared official Main Battle; named honour; capped recognition Chivalry (§4.1) | Independently qualified CH1 can coexist only without duplicating one deed | Universal after authorization |
 | **Man of the Hour** | Shared official Main Battle; separate per-Battle vote that uses no honour; capped recognition Gallantry (§4.1) | Independently qualified G1/G2 can coexist only without duplicating one deed | Universal after authorization |
-| **Worthy Adversary** | Recorded R2 opens it; raises the episode one grade, plus Rivalry 1 | Existing independent Gallantry | Conditional source+disclosure gate |
+| **Worthy Adversary** | The recipient's recorded R2 toward the author or third consecutive 1v1 Battle win over the author opens it. Raise an existing R2 one grade and add Rivalry 1 for the author | Existing independent Gallantry | Conditional source+disclosure gate |
 | **Faithful Companion** | Recorded B1 opens it; raises the episode one grade, plus Bond 1 | Verified B1/CH1 may establish objective help, separate source effect/recipient Chivalry with overlap control | Sentiment route requires new approved projection; stronger method independently gated |
 | **Royal Sanctuary** | Recorded shelter order opens it; Bond 1 | Completes House an Allied King at Practiced | Conditional source gate |
 | **Broken Trust** | Recorded hostile episode opens it; Hostility 1 author→recipient (§4.3) | A recorded rupture also locks in the betrayal (B4) | Conditional source gate |
@@ -291,7 +291,7 @@ Run deterministic longitudinal histories plus genuine source probes. **Synthetic
 | Three distinct Main Battle participants honor the same recipient in one Event | Three witnessed names/banner marks but **at most +1 recognition-only Chivalry** in Event |
 | Recipient wants to thank helper for an **unrecorded** but shared-Battle act | No Faithful Companion opens without recorded B1; Honourable Conduct or Man of the Hour remain available |
 | Faithful Companion in five Events, each opened by a recorded assist | At most 4 lifetime gratitude units; no reciprocity credit and no conduct created for either player |
-| A grievance opened by an ordinary recorded raid, **without H1** | Named public speech, matching attributed private Chronicle entries, **Hostility 1** author→recipient; nothing to raise; recipient Cruelty and reciprocal Hostility unchanged |
+| A serious attack (§4.3) opens a grievance **without H1**. An ordinary raid opens none | Named public speech on sealing, matching attributed private Chronicle entries and **Hostility 1** author→recipient. No H1 to raise. Recipient Cruelty and reciprocal Hostility stay unchanged |
 | Player wants to complain about an **unrecorded** voice-chat promise, with no recorded hostile episode | No grievance is offered, and the interface does not explain why |
 | One claim is repeatedly submitted, edited at client, uploaded from two POVs or referenced in a later Event | One immutable original speech and one credited source incident maximum; no double effect or reused allowance |
 | Eight grievances from eight Main Events, each opened by its own recorded incident, other person never antagonistic | At most 4 count per Season. At 8 units, reached in the second Season at the earliest, Q11 is asked and yes gives a one-sided Enmity III (§3.4); other direction unchanged; **no Blood Feud IV** |

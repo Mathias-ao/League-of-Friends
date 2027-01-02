@@ -100,6 +100,8 @@ Early stages may be unilateral. Every ordinary advancement to stage III requires
 
 ### 4.1 Canonical evidence
 
+**Earlier Games count (owner decision, 2 January 2027).** When a Relationship method is enabled, include earlier qualifying Games across Seasons in their original order. Apply the same evidence, eligibility, privacy and correction rules at each incident. Never infer missing facts or answers, expand the audience for earlier speech or give an old answer a new meaning. Keep existing answers when a method is disabled and rebuild only supported effects when it returns. Do not restart Council windows or send a backlog of old reflections. Preserve unresolved binding questions for the first time their evidence and visibility rules allow them.
+
 Use existing accepted original recording and Statistics sources, authoritative Event interactions, historical Power Rating and result context, and qualified source-linked Chronicle judgments.
 
 One recording represents one Game. One league Battle is exactly one authoritative Match across all its Games; one Event may contain several Battles. Preserve stable Game/Battle/Event identity, Retainer mapping, applicable mode/alignment, lineage, source and authority revisions, and qualified historical chronology. Duplicate POVs, uploads, retries, correlated detectors and corrections do not create new deeds.
