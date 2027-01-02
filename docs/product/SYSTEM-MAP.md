@@ -252,7 +252,7 @@ The features the [conformance check](../STATUS.md) found missing are new layer-3
 | B. Seasons and honours | F12, F1, F2, F4, F3, F5, F7 | Honours complete, except F6 and the ranks that wait for part C |
 | Page foundations | Step 6: the common builder, then the Player, Event and Battle pages. Later tasks add their own part to it | Pages read one stored document |
 | Block 1: Council, questions and Relationships | F13 without Man of the Hour, F10a without Q05, Q06, Q09 and Q10, and the recorded part of F8, in nine PRs ([trigger table](../relationship-turning-points.md)); one release halfway and one at the end | The owner tries it with genuine Games |
-| Block 2: Recognition by others | Man of the Hour (F13), the missing Reputation deeds (F8), then F6 with Q05 and Q06 | Honours complete |
+| Block 2: Recognition by others | Man of the Hour (F13), the missing Reputation deeds (F8), then F6 with Q05 and Q06; the hero as league news for records and honours, and the five levels of news ([13](design/13-ui-ux.md#notifications)) | Honours complete and seen by the league |
 | Block 3: Special victories | F15, with the Stolen Victory off until a genuine recording confirms it | Wonder, relic and King of the Hill victories count |
 | Block 4: War Room | The league-wide view of Relationships after the Grand Opening, then F9 in three parts (challenges, Trophy Races, legendary contests) with Q09, Q10 and stage V | The War Room is ready for the Grand Opening |
 | Block 5: Storytelling and finish | F10b, then steps 7 to 9 | Ready for launch |

@@ -24,6 +24,26 @@ Reuse masthead dispatches and thematic correspondence for ordinary actions, rare
 
 **Significant-event announcements (owner decision, 21 December 2026):** a significant event, such as a War Room challenge being issued, appears as a floating announcement window that players meet first when they enter the relevant surface, and it carries an epic sound. One shared announcement framework serves every such event, and the Man of the Hour vote uses the same first-met window in the Command Post, without the epic sound ([15 §4.1](15-council-chronicle-living-history-integration.md#41-universal-honourable-conduct--recipient-chivalry)). The sound is built near launch, once the framework is in place; respect a mute setting and the browser's autoplay rules. Built on 25 December with the look the owner approved: a trophy changing hands, naming the new and the former holder, and an Event's Imperial Verdict. The Verdict is announced when its Event ends (owner, 25 December 2026): once the Event has concluded and nothing in it is provisional. The Verdict page itself still opens at the start. News shows once on each device and for 14 days. When several Verdicts await, one ceremonial window lists the Events by name. Open the selected Verdict directly. Later, Escape and close defer the list for this visit. Only the chosen Event is marked seen. Return to the requested page and restore focus.
 
+**Five levels of news (owner, 2 January 2027).** Every announcement has one level:
+
+| Level | How players meet it | What belongs here |
+|---|---|---|
+| 1. Proclamation | Window on entering its page, banner on the front page, a place in the hero, and the epic sound; whole league | The Grand Opening; a new Season and a closed Season's Champion; an accepted Nemesis Challenge, settling Grudge Match, Trial of Supremacy, legendary contest or Against the Odds |
+| 2. League news | Window once on its page, without sound; whole league | An Event's Imperial Verdict; a trophy changing hands; other accepted challenges, in one list |
+| 3. Your answer is needed | Personal banner on the front page until answered or out of time | Sign-up and Draw Steel; a Battle to play; a challenge to you; a failed recording; a Chronicle question; the Man of the Hour, which also has its window in the Command Post |
+| 4. Something for you | Small personal mark, no window | An honour or medal earned; new Chronicle pages; a Council honour or grievance that names you |
+| 5. Just visible | No notice | Other players' results and Council statements |
+
+One window at a time and at most two banners, the rest under one more. What needs an answer comes before news. News shows once and for 14 days, and goes when its source is corrected. A level 1 challenge also opens as a window for the player it challenges. Never told to others: private answers, points, closeness to a stage, and challenges that are open, declined or withdrawn. Nothing hints at a Relationship before the Grand Opening. Only level 1 has the sound.
+
+**The hero as league news (owner, 2 January 2027).** "we must also not forget the hero news which could be used for relevant proclamations with some nice artwork. Achievements gained and records broken across all players could also be showcased in such a hero". The large picture on the front page shows, beside the Season's story and the next Event:
+
+- **Proclamations** of level 1, each with its own artwork.
+- **Records broken:** the record, its new holder, the value and who held it before, with a way to the Battle.
+- **Honours gained:** one picture per Event with its most distinguished new honours and their holders, drawn with the honours' own art, and a way to all of them. Never one picture per honour.
+
+At most three news pictures at a time, newest first, with proclamations before records and records before honours. They follow the 14 days and the corrections above. They show only what every member may already see: an unearned School or secret honour stays hidden, and a contest without an Event is not mentioned before the opening. Artwork never shows a deed that did not happen. With no news the hero stays as it is.
+
 ## Ceremonies
 Round Table: preliminary competition; FFA Reckoning: elimination testimony, official results and, in a Main Battle, the Man of the Hour; Imperial Verdict: standings, contextual rewards, campaign movement, Battle links, decorations and rare proclamations; War Room: authorized revelation and special opportunities; Chronicle: lasting historical memory. Avoid duplicating one feature's purpose in another.
 
