@@ -251,9 +251,14 @@ The features the [conformance check](../STATUS.md) found missing are new layer-3
 | A. Reading recordings | E5, E2, E3, E4, E2b, with the recording reader change below | One worker release |
 | B. Seasons and honours | F12, F1, F2, F4, F3, F5, F7 | Honours complete, except F6 and the ranks that wait for part C |
 | Page foundations | Step 6: the common builder, then the Player, Event and Battle pages. Later tasks add their own part to it | Pages read one stored document |
-| C. Drama | F14, F13, F10a, F8, F15, F6 | Council, Chronicle questions, Relationships and warfare medals |
-| D. War Room and finish | F9 in three parts (challenges, Trophy Races, legendary contests), F10b, then steps 7 to 9 | Ready for the Grand Opening |
+| Block 1: Council, questions and Relationships | F13 without Man of the Hour, F10a without Q05, Q06, Q09 and Q10, and the recorded part of F8, in nine PRs ([trigger table](../relationship-turning-points.md)); one release halfway and one at the end | The owner tries it with genuine Games |
+| Block 2: Recognition by others | Man of the Hour (F13), the missing Reputation deeds (F8), then F6 with Q05 and Q06 | Honours complete |
+| Block 3: Special victories | F15, with the Stolen Victory off until a genuine recording confirms it | Wonder, relic and King of the Hill victories count |
+| Block 4: War Room | The league-wide view of Relationships after the Grand Opening, then F9 in three parts (challenges, Trophy Races, legendary contests) with Q09, Q10 and stage V | The War Room is ready for the Grand Opening |
+| Block 5: Storytelling and finish | F10b, then steps 7 to 9 | Ready for launch |
 | Final check | Compare all specifications with the code, fix what is missing, release, then the test Events | |
+
+Blocks 1 to 5 replace parts C and D (owner, 2 January 2027): one builder at a time, a release to EU staging after each block, and the owner tries it before the next one starts. Methods that no genuine recording has confirmed, above all broken alliances and the sheltered King, are built but stay off; they do not hold up the launch. A short staged Game outside the league may confirm them.
 
 F11 artwork runs beside any part. The announcement sound comes last.
 
