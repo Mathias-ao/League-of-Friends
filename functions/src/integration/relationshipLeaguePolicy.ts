@@ -1,6 +1,6 @@
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import type {AuthenticatedPlayer} from '../auth/authorization.js';
-import {collections,leagueStateDocumentId} from '../domain/collections.js';
+import {collections} from '../domain/collections.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {CONFIRMED_BY_GENUINE_RECORDING as confirmed,type RecordingMethod} from '../engines/recordingEvidence.js';
 
@@ -8,7 +8,8 @@ const policyPath='runtimePolicies/relationshipLeagueV1';
 const switches=['chronicle','reconciliation','grievances','strictBetrayal','q12'] as const;
 type Switch=typeof switches[number];
 type Actor=Pick<AuthenticatedPlayer,'playerId'|'authUid'>;
-type Input={db:Firestore;tx:Transaction;env:NodeJS.ProcessEnv;actor:Actor};
+type Input={db:Firestore;tx:Transaction;env:NodeJS.ProcessEnv;actor:Actor;
+  incident:{kind:'BATTLE'|'EVENT';id:string}};
 const validId=(id:unknown):id is string=>typeof id==='string'&&id.trim()===id&&id.length>0&&
   id.length<=200&&!id.includes('/')&&id!=='.'&&id!=='..';
 const exact=(value:unknown,keys:readonly string[])=>!!value&&typeof value==='object'&&!Array.isArray(value)&&
@@ -39,20 +40,23 @@ async function entered({db,tx}:Input,seasonId:string,{playerId,authUid}:Actor){
     e?.status==='ENTERED'&&e.playerId===playerId&&e.seasonId===seasonId;
 }
 
-// Read inside the transaction that uses the decision. Eligibility for a new
-// interaction is separate from historical source qualification and disclosure.
-// The peer must come from the server's incident, never a request parameter.
+// The server supplies the incident and peer from the bound source, never the
+// request. Read its Season in this transaction even during a break or rollover.
+// Qualification, disclosure and the incident's own deadline remain separate.
 export async function relationshipLeagueAccess(input:Input,peer?:Actor){
-  const {db,tx,env,actor}=input;
+  const {db,tx,env,actor,incident}=input;
   const revision=env.AOF_RELATIONSHIP_LEAGUE_SHA256;
   if(!revision||!/^([a-f0-9]{64})$/.test(revision))return null;
   const settings=approved(env,(await tx.get(db.doc(policyPath))).data(),revision);
   if(!settings||!switches.some(k=>settings[k]))return null;
-  const state=await tx.get(db.doc(collections.leagueState+'/'+leagueStateDocumentId));
-  const seasonId=state.data()?.activeSeasonId;
+  const collection=incident?.kind==='BATTLE'?collections.matches:incident?.kind==='EVENT'?collections.events:null;
+  if(!collection||!validId(incident.id))return null;
+  const source=await tx.get(db.doc(collection+'/'+incident.id));
+  const seasonId=source.data()?.seasonId;
   if(!validId(seasonId))return null;
   const season=await tx.get(db.doc(collections.seasons+'/'+seasonId));
-  if(season.data()?.status!=='ACTIVE'||!await entered(input,seasonId,actor))return null;
+  const status=season.data()?.status;
+  if((status!=='ACTIVE'&&status!=='COMPLETED')||!await entered(input,seasonId,actor))return null;
   const pair=settings.q12&&peer&&peer.playerId!==actor.playerId&&peer.authUid!==actor.authUid&&
     await entered(input,seasonId,peer);
   // A switch never certifies a recording method. Return only concrete routes

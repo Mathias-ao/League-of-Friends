@@ -5,13 +5,15 @@ import {relationshipLeagueAccess} from '../lib/integration/relationshipLeaguePol
 
 const path='runtimePolicies/relationshipLeagueV1';
 const a={playerId:'a',authUid:'steam:76561198000000001'},b={playerId:'b',authUid:'uidB'};
+const battle={kind:'BATTLE',id:'m'},event={kind:'EVENT',id:'e'},next={kind:'EVENT',id:'e2'};
 const off={chronicle:false,reconciliation:false,grievances:false,strictBetrayal:false,q12:false};
 function fixture(flags={}){
   const settings={version:'RELATIONSHIP_LEAGUE_1',projectId:'future-league',region:'europe-west1',
     status:'APPROVED',ownerApproved:true,decisionRef:'test-only',switches:{...off,...flags}};
   const env={GCLOUD_PROJECT:settings.projectId,FUNCTION_REGION:settings.region,
     AOF_RELATIONSHIP_LEAGUE_SHA256:bindingDigest(settings)};
-  const rows=new Map([[path,settings],['leagueState/singleton',{activeSeasonId:'s'}],['seasons/s',{status:'ACTIVE'}]]);
+  const rows=new Map([[path,settings],['leagueState/singleton',{activeSeasonId:'s'}],['seasons/s',{status:'ACTIVE'}],
+    ['matches/m',{seasonId:'s',eventId:'e'}],['events/e',{seasonId:'s'}],['events/e2',{seasonId:'next'}]]);
   function enter({playerId,authUid},seasonId='s'){
     rows.set('authLinks/'+authUid,{playerId});
     rows.set('players/'+playerId,{membershipStatus:'ACTIVE'});
@@ -20,7 +22,7 @@ function fixture(flags={}){
   enter(a);
   const snapshot=id=>({data:()=>rows.get(id)});
   const db={doc:id=>id},tx={get:snapshot,getAll:(...ids)=>ids.map(snapshot)};
-  const read=(actor=a,peer)=>relationshipLeagueAccess({db,tx,actor,env},peer);
+  const read=(actor=a,peer,incident=battle)=>relationshipLeagueAccess({db,tx,actor,env,incident},peer);
   return {env,settings,rows,enter,read};
 }
 
@@ -51,20 +53,55 @@ test('reject even freshly pinned invalid approvals and mixed project or emulator
   }
 });
 
-test('new entrants and new Seasons reuse one approval, rechecking active Season, entry and account',async()=>{
-  const {rows,enter,read}=fixture({chronicle:true});
-  const first=await read();
+test('the same Battle and Event stay eligible through the break and the next Season without re-entry',async()=>{
+  const {rows,enter,read}=fixture({chronicle:true,q12:true});
   assert.equal(await read(b),null);
   enter(b);
-  assert.equal((await read(b)).revision,first.revision);
+  const first=await read(a,b);
+  assert.equal(first.seasonId,'s');
+  assert.equal(first.q12.streak.enabled,true);
+  rows.set('seasons/s',{status:'COMPLETED'});
+  rows.set('leagueState/singleton',{activeSeasonId:null});
+  assert.deepEqual(await read(a,b),first);
+  assert.deepEqual(await read(a,b,event),first);
   rows.set('leagueState/singleton',{activeSeasonId:'next'});
   rows.set('seasons/next',{status:'ACTIVE'});
-  assert.equal(await read(),null);
+  assert.deepEqual(await read(a,b),first);
+  assert.equal(await read(a,b,next),null);
   enter(a,'next');
-  assert.equal((await read()).revision,first.revision);
+  assert.equal((await read(a,b,next)).revision,first.revision);
+  assert.equal((await read(a,b,next)).q12.streak.enabled,false);
+  assert.equal((await read(b,a,event)).q12.streak.enabled,true);
+});
+
+test('entry in a later Season cannot substitute for either player at the incident',async()=>{
+  const {rows,enter,read}=fixture({chronicle:true,q12:true});
+  rows.set('seasons/s',{status:'COMPLETED'});
+  rows.set('leagueState/singleton',{activeSeasonId:'next'});
+  rows.set('seasons/next',{status:'ACTIVE'});
+  enter(b,'next');
+  assert.equal(await read(b,a),null);
+  assert.equal((await read(a,b)).q12.assist.reason,'PAIR_INELIGIBLE');
+  assert.equal((await read(a,b)).chronicle.enabled,true);
+});
+
+test('only a known Battle or Event in an active or completed Season can establish eligibility',async()=>{
+  const {rows,read}=fixture({chronicle:true});
+  for(const incident of [null,{kind:'BATTLE',id:'missing'},{kind:'OTHER',id:'e'},next,{seasonId:'s'}])
+    assert.equal(await read(a,undefined,incident),null);
+  for(const status of ['DRAFT','UPCOMING','ARCHIVED','UNKNOWN',undefined]){
+    rows.set('seasons/s',{status});
+    assert.equal(await read(),null);
+  }
+});
+
+test('completed incidents still require a current account, active membership and matching entry',async()=>{
+  const {rows,read}=fixture({chronicle:true});
+  rows.set('seasons/s',{status:'COMPLETED'});
+  assert.ok(await read());
   for(const [key,change] of [['authLinks/'+a.authUid,{playerId:'b'}],['players/a',{role:'ADMIN',membershipStatus:'SUSPENDED'}],
-    ['seasons/next',{status:'COMPLETED'}],['seasons/next/participants/a',{status:'LEFT'}],
-    ['seasons/next/participants/a',{seasonId:'s'}],['seasons/next/participants/a',{playerId:'b'}]]){
+    ['seasons/s/participants/a',{status:'LEFT'}],['seasons/s/participants/a',{seasonId:'next'}],
+    ['seasons/s/participants/a',{playerId:'b'}]]){
     const original=rows.get(key);
     rows.set(key,{...original,...change});
     assert.equal(await read(),null);
