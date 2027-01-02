@@ -478,7 +478,8 @@ Council declarations never supply reciprocity credits. Strict Treachery keeps it
 **Bond IV: Shield Brothers.**
 1. Both hold Fealty III toward each other and the IV units.
 2. They play a Brothers in Arms challenge together, paying its fees ([12 §6.3](12-war-room.md#63-bond--brothers-in-arms)).
-3. After the match, Q12 asks each "Would you stand beside them again, whatever comes?":
+3. **They must win it (owner, 2 January 2027).** After a loss no Q12 is asked, both directions stay at Fealty III with their units, and the pair may try again.
+4. After the victory, Q12 asks each "Would you stand beside them again, whatever comes?":
 
 | Answers | Result |
 |---|---|
@@ -487,7 +488,7 @@ Council declarations never supply reciprocity credits. Strict Treachery keeps it
 | Neither | Both stay III |
 | Either seals a grievance about the match, opened by recorded data (for example Abandonment) | Bond weakens under B4, and Hostility may begin |
 
-**Through a significant recorded event.** Without a challenge, a significant recorded event between the pair opens the same Q12, privately and with no league announcement:
+**Through a significant recorded event (kept; owner, 2 January 2027).** Without a challenge, a significant recorded event between the pair opens the same Q12, privately and with no league announcement. It always needs the players' own word, in the Council or the Chronicle as below and then in Q12. Each player answers for their own direction only. A direction whose player has not answered stays where it is, and the question waits:
 - **Rivalry:** a close Game ([11 §8](11-chronicle.md)) that ends a winning streak of 3 or more. One direction with the IV units opens Q12 for both players. Here only a direction that holds its own IV units can rise to IV; the other keeps its stage and units. A direction already at IV follows the table, so it can cool to III.
 - **Hostility:** a betrayal locked in by a recorded rupture and the victim's grievance.
 - **Bond:** a significant assist ([11 §8](11-chronicle.md)) that the beneficiary called "particularly important" in Q02.
